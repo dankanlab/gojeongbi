@@ -2670,7 +2670,8 @@ t('highlight', async () => {
   ok(b && b.on && /11월 25일 결제가 냈다고 체크됐어요/.test(b.tip) && /형광펜을 지워 주세요/.test(b.tip), '항목 창: "형광펜 칠한 11월 25일 결제가 냈다고 체크됐어요 … 지워 주세요" ' + JSON.stringify(b.tip));
   await p.click('#dHl'); await sleep(p, 250);
   b = await btn();
-  ok(b && !b.on && !b.tip && !b.title && /형광펜 지웠어요/.test(await h.toast()), '누르면 꺼지고 안내 줄도 사라짐 (다음 결제에 다시 칠할 수 있음)');
+  const tip0 = await p.evaluate(() => !!document.querySelector('#sheetBody .tipline') || !!document.querySelector('#sheetTitle .hlt'));
+  ok(b === null && !tip0 && /형광펜 지웠어요/.test(await h.toast()), '누르면 지워지고 안내 줄도 사라짐. 이미 낸 결제라 칠하기 단추도 안 보임');
   await back(p); await h.idle(300);
   lk = await look('월세', '2026-11-25');
   ok(!lk.row && lk.homeN === 0 && lk.calN === 0 && !(await hlStore()), '지우면 그 줄은 결제 완료로 들어가고 형광펜 없음');
@@ -2832,6 +2833,59 @@ t('wipe-link', async () => {
   await p.reload(); await sleep(p, 1800);
   ok(!(await p.evaluate(() => document.getElementById('sheet').classList.contains('on'))), '새로 고치면 다시 안 열림');
   ok(realErrors(h).length === 0, '화면 오류 없음 ' + JSON.stringify(realErrors(h)));
+  await h.close();
+});
+
+/* ---------- 형광펜은 열어 둔 그 결제에만: 지났거나 이미 낸 결제엔 칠하기 단추 없음, 다른 달 결제는 다음 달로 안 밀림 ---------- */
+t('highlight-target', async () => {
+  const h = await H.open(LIFE); const p = h.page;
+  await sleep(p, 1500);
+  const hlStore = () => p.evaluate(() => { try { return JSON.parse(localStorage.getItem('fc_hl') || 'null'); } catch (e) { return 'bad'; } });
+  const hlBtn = () => p.evaluate(() => { const b = document.getElementById('dHl'); return b ? b.textContent : null; });
+  const close = async () => { await p.click('#sheetClose'); await sleep(p, 400); };
+  // 1) 이번 달 '결제 완료'에 접혀 있는 낸 결제 → 칠하기 단추 없음
+  await p.click('#paidFold'); await sleep(p, 300);
+  const paid = await p.evaluate(() => { const r = document.querySelector('#home .row.checked[data-due]'); return r ? { n: r.getAttribute('data-name'), d: r.getAttribute('data-due') } : null; });
+  ok(!!paid, '결제 완료 줄이 있음 ' + JSON.stringify(paid));
+  await p.click('#home .row.checked[data-due] .rb'); await h.idle(400);
+  ok((await hlBtn()) === null && await p.evaluate(() => !!document.getElementById('dPay')), '이미 낸 결제를 열면 형광펜 단추 없음 (' + paid.n + ' ' + paid.d + ')');
+  await close();
+  // 2) 이번 달 '지난 결제'(지났는데 안 낸 것) → 칠하기 단추 없음
+  const late = await p.evaluate(() => { const r = [...document.querySelectorAll('#home .row[data-due]:not(.checked)')].find((x) => x.getAttribute('data-due') < '2026-11-23'); return r ? { n: r.getAttribute('data-name'), d: r.getAttribute('data-due') } : null; });
+  if (late) {
+    await p.click('#home .row[data-name="' + late.n + '"][data-due="' + late.d + '"] .rb'); await h.idle(400);
+    ok((await hlBtn()) === null, '지난 결제(안 낸 것)를 열어도 형광펜 단추 없음 ' + JSON.stringify(late));
+    await close();
+  }
+  // 3) 지난달 결제 → 칠하기 단추 없음
+  await p.click('#calPrev'); await sleep(p, 400);
+  const prev = await p.evaluate(() => { const r = document.querySelector('#home .row[data-due]'); return r ? { n: r.getAttribute('data-name'), d: r.getAttribute('data-due') } : null; });
+  await p.click('#home .row[data-due] .rb'); await h.idle(400);
+  ok(prev && prev.d < '2026-11-01' && (await hlBtn()) === null, '지난달 결제를 열면 형광펜 단추 없음 ' + JSON.stringify(prev));
+  await close();
+  await p.click('#calNext'); await sleep(p, 300);
+  // 4) 다음 달 월세(12월 25일)를 열고 칠하면 바로 그 결제에 칠함 (이번 달 11월 25일로 안 감)
+  await p.click('#calNext'); await sleep(p, 400);
+  await p.click('#home .row[data-name="월세"][data-due="2026-12-25"] .rb'); await h.idle(400);
+  ok((await hlBtn()) === '형광펜', '다음 달 결제를 열면 형광펜 단추 있음');
+  await p.click('#dHl'); await sleep(p, 300);
+  let st = await hlStore(), tt = await h.toast();
+  ok(st && st.m['월세'] && st.m['월세'].d === '2026-12-25' && /12월 25일 결제를/.test(tt), '연 그 결제(12월 25일)에 칠함 ' + JSON.stringify(st && st.m) + ' ' + JSON.stringify(tt));
+  await close();
+  ok(await p.evaluate(() => !!document.querySelector('.cd[data-day="2026-12-25"].hl') && !!document.querySelector('#home .row[data-name="월세"] .nm.hl')), '12월 달력 25일과 월세 줄에 형광펜');
+  await p.click('#calPrev'); await sleep(p, 400);
+  ok(await p.evaluate(() => !document.querySelector('.cd.hl') && !document.querySelector('#home .nm.hl')), '이번 달(11월)엔 형광펜 없음');
+  // 5) 이번 달 월세(11월 25일)를 냈다고 체크해도 12월 형광펜은 그대로
+  await p.click('#home .row[data-name="월세"] .chk'); await sleep(p, 500);
+  st = await hlStore(); tt = await h.toast();
+  ok(st && st.m['월세'] && st.m['월세'].d === '2026-12-25' && !/형광펜/.test(tt), '이번 달 결제를 체크해도 다음 달 형광펜은 남음 ' + JSON.stringify(tt));
+  await p.click('#toastBtn'); await h.idle(1200);
+  // 6) 칠해 둔 항목은 어느 결제를 열어도 '형광펜 지우기'가 보여 지울 수 있음
+  await p.click('#home .row[data-name="월세"] .rb'); await h.idle(400);
+  ok((await hlBtn()) === '형광펜 지우기', '칠해 둔 항목은 다른 결제에서 열어도 "형광펜 지우기"');
+  await p.click('#dHl'); await sleep(p, 300);
+  ok(!(await hlStore()), '지우면 기록 없음');
+  ok(!realErrors(h).length, '화면 오류 없음');
   await h.close();
 });
 

@@ -691,7 +691,7 @@ body.setup-on .tabbar, body.setup-on #sync, body.setup-on #calNav { display: non
 .newr .din { text-align: center; font-weight: 600; }
 .newr input:focus { background: var(--sel); }
 </style>
-<script>window.FC_CONFIG = {"clientId": "834578695151-gafmlsms6nje66428kmftb45q2pvcpno.apps.googleusercontent.com", "otherId": "AKfycbxHWUwFcdH0w-i-sOxJqR06jpWZ53kKngbFFhpd3pIi5Q4Me02Mslou-IWAJm6qmHtknQ", "otherScript": "1xbaEsaj6b-3q5zkbZ4gBdHzNpynpr5VQZeY42iSwM4Ej_WlEwg4rmS3q", "serverVer": 13, "contact": "dankanlab@gmail.com", "build": 43, "slim": true, "verified": false};</script>
+<script>window.FC_CONFIG = {"clientId": "834578695151-gafmlsms6nje66428kmftb45q2pvcpno.apps.googleusercontent.com", "otherId": "AKfycbxHWUwFcdH0w-i-sOxJqR06jpWZ53kKngbFFhpd3pIi5Q4Me02Mslou-IWAJm6qmHtknQ", "otherScript": "1xbaEsaj6b-3q5zkbZ4gBdHzNpynpr5VQZeY42iSwM4Ej_WlEwg4rmS3q", "serverVer": 13, "contact": "dankanlab@gmail.com", "build": 44, "slim": true, "verified": false};</script>
 <script>
 /* 설치용 앱: 구글 로그인(계정 고르기) + 고른 계정으로 Apps Script 함수 실행.
  * 앱 화면은 google.script.run 으로 서버를 부르는데, 여기서 그걸 'Apps Script API(scripts.run)' 호출로 바꿔 끼움.
@@ -1182,7 +1182,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
   var cal = { syncing: false, again: false, timer: null, last: '', err: false, prog: '', at: 0, tell: false };
   var view = { off: 0, sel: '', paidOpen: false };
   var sheetMode = null;
-  var openName = null;
+  var openName = null, openDue = '';   // openDue: 첫 화면·달력 줄에서 열었으면 그 줄의 결제일 (목록 탭에서 열면 '')
   var moveTimer = null;
   var sticky = {};         // 방금 체크한 항목: 0.9초 동안 제자리에 둠
 
@@ -1871,7 +1871,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
 
   /* ================= 형광펜: 신경 쓸 결제 한 번만 눈에 띄게 =================
    * { 항목명: { d: 'yyyy-MM-dd' } } 를 이 기기에만 저장 (계정별. 로그아웃·계정 바꾸기 하면 지움). 서버·캘린더는 안 바꿈.
-   * 칠하면 그 항목의 다음 결제일(it.next) 한 번에 붙고, 그 결제를 이 기기에서 냈다고 체크하면 저절로 지워짐 (되돌리기로 같이 돌아옴).
+   * 칠하면 항목 창을 연 그 결제 한 번에 붙고(첫 화면·달력 줄에서 열었으면 그 줄의 결제, 목록 탭이면 다음 결제. 지났거나 이미 낸 결제엔 칠하기 단추 없음), 그 결제를 이 기기에서 냈다고 체크하면 저절로 지워짐 (되돌리기로 같이 돌아옴).
    * 다른 데서 체크된 경우(자동이체 자동 체크·다른 기기)엔 지우지 않고 '체크됐어요'로 남겨서, 실제로 나갔는지 보고 직접 지우게 함. */
   var HL_KEY = 'fc_hl', hlMem = null, hlWho = null, hlGone = {};
   var PEN_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>';
@@ -1911,23 +1911,30 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
       if (!hlHasDue(it, e.d)) hlSet(name, it.next ? { d: it.next } : null);
     });
   }
-  /** 항목 창 '냈어요·수정' 옆 세 번째 칸 (결제일이 없거나 끝난 항목엔 안 보임). 칠해 두면 노랗게 채워지고 X + "형광펜 지우기"로 바뀜 */
+  /** 칠할 결제일: 첫 화면·달력 줄에서 열었으면 바로 그 결제(다른 달로 안 넘김), 목록 탭에서 열었으면 다음 결제.
+   *  이미 지났거나 냈다고 체크된 결제면 '' (칠하기 단추 안 보임) */
+  function hlTarget(it) {
+    var d = (openName === it.name && openDue) || it.next;
+    if (!d || it.section === 5 || ddays(d) < 0 || (it.paid && it.paid >= d)) return '';
+    return d;
+  }
+  /** 항목 창 '냈어요·수정' 옆 세 번째 칸 (칠할 결제가 없으면 안 보임). 칠해 두면 노랗게 채워지고 X + "형광펜 지우기"로 바뀜 */
   function hlBtnHtml(it) {
     var e = hlOf(it.name);
-    if (!e && (!it.next || it.section === 5)) return '';
+    if (!e && !hlTarget(it)) return '';
     return e ? '<button class="btn hlb on" type="button" id="dHl"><span class="ic">' + CLOSE_SVG + '</span>형광펜 지우기</button>'
       : '<button class="btn hlb" type="button" id="dHl" aria-label="형광펜 칠하기"><span class="ic">' + PEN_SVG + '</span>형광펜</button>';
   }
   /** 칠하기 ↔ 지우기. 알림에 무엇이 언제 지워지는지 적고 되돌리기를 붙임 */
   function hlToggle(name, quiet) {
-    var it = findItem(name), was = hlOf(name);
-    if (!it || (!was && !it.next)) return;
+    var it = findItem(name), was = hlOf(name), d = it && !was ? hlTarget(it) : '';
+    if (!it || (!was && !d)) return;
     buzz();
-    hlSet(name, was ? null : { d: it.next });
+    hlSet(name, was ? null : { d: d });
     renderAll();
     if (sheetMode === 'item' && openName === name) openItem(name, true);
     if (quiet) return;
-    undoToast(was ? name + ' 형광펜 지웠어요' : name + ' 형광펜 칠했어요\n' + hlMd(it.next) + ' 결제를 냈다고 체크하면 저절로 지워져요', function () {
+    undoToast(was ? name + ' 형광펜 지웠어요' : name + ' 형광펜 칠했어요\n' + hlMd(d) + ' 결제를 냈다고 체크하면 저절로 지워져요', function () {
       hlSet(name, was);
       renderAll();
       if (sheetMode === 'item' && openName === name) openItem(name, true);
@@ -2047,7 +2054,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
     var grpHtml = function (rows, empty) {
       var g = '<div class="grp">';
       if (!rows.length) g += '<div class="empty">' + esc(empty) + '</div>';
-      rows.forEach(function (r) { g += '<div class="row' + (r.cls ? ' ' + r.cls : '') + (isManual(r.it) ? ' man' : '') + '" data-name="' + esc(r.it.name) + '">' + rowHtml(r) + '</div>'; });
+      rows.forEach(function (r) { g += '<div class="row' + (r.cls ? ' ' + r.cls : '') + (isManual(r.it) ? ' man' : '') + '" data-name="' + esc(r.it.name) + '"' + (r.due ? ' data-due="' + r.due + '"' : '') + '>' + rowHtml(r) + '</div>'; });
       return g + '</div>';
     };
     var sumOf = function (list) { var n = 0; list.forEach(function (o) { if (o.amt != null) n += o.amt; }); return n; };
@@ -2066,12 +2073,12 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
       un.sort(function (a, b) { var x = nextOf(a), z = nextOf(b); return x < z ? -1 : x > z ? 1 : (b.amount || 0) - (a.amount || 0); });
       var past = [], soon = [], pastN = 0, pastSum = 0, soonN = 0, soonSum = 0, canAll = 0;
       rem.forEach(function (r) {
-        past.push({ key: 'r:' + r.key, it: r.it, cls: '', check: 'ack', ackKey: r.key, line2: homeLine2(r.it), st: pm.m + '월 기록 없음', stc: 'over' });
+        past.push({ key: 'r:' + r.key, it: r.it, due: r.due, cls: '', check: 'ack', ackKey: r.key, line2: homeLine2(r.it), st: pm.m + '월 기록 없음', stc: 'over' });
         pastN++; pastSum += r.it.amount || 0;
       });
       un.forEach(function (it) {
         var nx = nextOf(it), w = hlWait(it), done = it.checked || w, s = stOf(nx, !done), late = nx < ts;
-        (late ? past : soon).push({ key: 'i:' + it.name, it: it, cls: done ? 'checked' : '', check: w && !(it.checked && it.paid === nx) ? 'open' : 'toggle', st: s.t, stc: done ? '' : s.c,
+        (late ? past : soon).push({ key: 'i:' + it.name, it: it, due: nx, cls: done ? 'checked' : '', check: w && !(it.checked && it.paid === nx) ? 'open' : 'toggle', st: s.t, stc: done ? '' : s.c,
           bdg: bdgHtml(it, nx), line2: w ? '<span class="hlq">체크됐어요 · 눌러서 확인</span>' : homeLine2(it), hl: hlAt(it, nx) });
         if (done) return;
         if (late) { pastN++; pastSum += it.amount || 0; if (it.canCheck) canAll++; }
@@ -2122,7 +2129,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
     else if (o.st === 'paid') s = { t: view.sel ? '냈어요' : dayTxt, c: '' };
     else if (dd === 0) s = { t: '오늘', c: 'today' };
     else if (dd > 0 && dd <= 3) s = { t: relDay(o.due) + (view.sel ? '' : ' · ' + p.d + '일'), c: '' };
-    return { key: 'o:' + it.name + o.due, it: it, cls: o.st === 'paid' ? 'checked' : '', check: canToggle ? 'toggle' : 'open', st: s.t, stc: s.c,
+    return { key: 'o:' + it.name + o.due, it: it, due: o.due, cls: o.st === 'paid' ? 'checked' : '', check: canToggle ? 'toggle' : 'open', st: s.t, stc: s.c,
       bdg: bdgHtml(it, o.due), line2: homeLine2(it), hl: hlAt(it, o.due) };
   }
   function moveMonth(k) {
@@ -3079,9 +3086,10 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
     if (e === 12) return '매년 ' + (p ? p.m + '월 ' : '') + d;
     return e + '개월마다 ' + d;
   }
-  function openItem(name, refresh) {
+  function openItem(name, refresh, due) {
     var it = findItem(name);
     if (!it) return;
+    if (!refresh || openName !== name) openDue = due || '';
     openName = name;
     // 맨 위: 금액 크게 + 상태 알약(지남 빨강 / 오늘 채운 강조색 / 냄 초록) + 언제
     var pill = '', when = '';
@@ -4701,7 +4709,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
     else if (act === 'edit') openEdit(name);
     else {
       var it = findItem(name);
-      if (it && isMissing(it)) openEdit(name); else openItem(name);
+      if (it && isMissing(it)) openEdit(name); else openItem(name, false, row.getAttribute('data-due') || '');
     }
   }
   $('list').addEventListener('click', onRowClick);
