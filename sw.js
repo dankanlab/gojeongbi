@@ -1,5 +1,5 @@
 // 앱 껍데기(이 페이지·아이콘)만 저장해 두는 작은 일꾼. 실제 내용은 항상 구글에서 새로 받아요.
-var C = 'fc-shell-v44';
+var C = 'fc-shell-v45';
 var FILES = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(C).then(function (c) { return c.addAll(FILES); })); self.skipWaiting(); });
 self.addEventListener('activate', function (e) {

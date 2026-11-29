@@ -472,7 +472,7 @@ t('revamp-list-and-form', async () => {
   // 새 항목: 꼭 필요한 칸만 보이고 나머지는 "더 적기"에
   await addForm(p);
   const f0 = await p.evaluate(() => ({ more: document.getElementById('moreBox').classList.contains('on'), seg: document.querySelectorAll('[data-cyc] button').length, foot: !!document.querySelector('#sheetFoot #saveBtn'), h: Math.round(document.getElementById('saveBtn').getBoundingClientRect().height) }));
-  ok(!f0.more && f0.seg === 5 && f0.foot && f0.h >= 48, '새 항목: 더 적기는 접혀 있고, 주기 버튼 5개, 추가 버튼은 아래에 고정 ' + JSON.stringify(f0));
+  ok(!f0.more && f0.seg === 6 && f0.foot && f0.h >= 48, '새 항목: 더 적기는 접혀 있고, 주기 버튼 6개(한 번 포함), 추가 버튼은 아래에 고정 ' + JSON.stringify(f0));
   await p.fill('#sheetBody [data-money]', '1234567'); await sleep(p, 150);
   ok((await p.inputValue('#sheetBody [data-money]')) === '1,234,567', '금액은 쉼표를 찍어서 크게 보여줌');
   // 결제일 숫자판 → 뒤로 가기는 숫자판만 닫음
@@ -2885,6 +2885,111 @@ t('highlight-target', async () => {
   ok((await hlBtn()) === '형광펜 지우기', '칠해 둔 항목은 다른 결제에서 열어도 "형광펜 지우기"');
   await p.click('#dHl'); await sleep(p, 300);
   ok(!(await hlStore()), '지우면 기록 없음');
+  ok(!realErrors(h).length, '화면 오류 없음');
+  await h.close();
+});
+
+/* ====================== 한 번만 나가는 결제 (서버 v14, 앱 build 45) ====================== */
+t('spot-pay-server', async () => {
+  const g = GAS.create({ holidays: {} });
+  g.setNow('2026-11-02'); g.call(ME, 'api_load', [false]);
+  add(g, { n: '월세', amt: 650000, day: 25, start: '2026-11-25' });
+  add(g, { n: '병원비', amt: 50000, day: 18, start: '2026-11-18', end: '2026-11-18' });
+  add(g, { n: '경조사 자동', amt: 30000, day: 20, start: '2026-11-20', end: '2026-11-20', auto: 'O' });
+  add(g, { n: '축의금', amt: 100000, day: 19, start: '2026-12-19', end: '2026-12-19' });
+  let x = sItem(g, '축의금');
+  ok(x.status === '예정' && x.section === 3 && x.next === '2026-12-19' && x.monthly === null && x.last === false, '다음 달 한 번 결제: 예정, 다음 달 이후 묶음, 월 환산 없음, LAST 아님 ' + JSON.stringify([x.status, x.section, x.next, x.monthly, x.last]));
+  g.setNow('2026-11-25T10:00'); g.call(ME, 'api_load', [false]);
+  x = sItem(g, '병원비');
+  ok(x.section === 1 && x.status === '진행중' && x.next === '2026-11-18' && x.canCheck, '안 내고 날짜가 지나도 이번 달 낼 것에 남음 (예전엔 종료로 사라짐) ' + JSON.stringify([x.section, x.status, x.next]));
+  g.setNow('2026-12-05T10:00'); g.call(ME, 'api_load', [false]);
+  x = sItem(g, '병원비');
+  ok(x.section === 1 && x.next === '2026-11-18' && x.canCheck, '다음 달로 넘어가도 낼 결제일 11/18 그대로 ' + JSON.stringify([x.section, x.next]));
+  g.call(ME, 'api_setChecks', [{ '병원비': true }]);
+  x = sItem(g, '병원비');
+  ok(x.paid === '2026-11-18' && x.section === 5, '체크하면 11/18 낸 걸로 기록되고 끝난 항목으로 ' + JSON.stringify([x.paid, x.section, x.status]));
+  g.call(ME, 'api_setChecks', [{ '병원비': false }]);
+  x = sItem(g, '병원비');
+  ok(x.section === 1 && x.next === '2026-11-18' && !x.paid, '체크를 풀면 다시 낼 결제로 ' + JSON.stringify([x.section, x.next, x.paid]));
+  // 자동 체크: 자동이체 '한 번' 결제도 그날이 지나면 냄 처리 (달이 바뀐 뒤라도)
+  g.call(ME, 'api_opts', [{ auto: true }]);
+  x = sItem(g, '경조사 자동');
+  ok(x.paid === '2026-11-20' && x.section === 5, '자동이체 한 번 결제는 자동 체크됨 ' + JSON.stringify([x.paid, x.section]));
+  // 캘린더: 그날 일정 하나, '마지막' 표시 없이 보통 색
+  g.call(ME, 'api_sync', []);
+  const ev = g.events(ME).filter((e) => /축의금/.test(e.title));
+  ok(ev.length === 1 && kday(ev[0]) === '2026-12-19', '캘린더에 12/19 일정 하나만 ' + ev.map(kday).join(','));
+  ok(ev[0] && !/마지막/.test(ev[0].title) && ev[0].color === '6' && /결제: 한 번만/.test(ev[0].desc) && !/종료일/.test(ev[0].desc), '제목에 마지막 없음, 호박색, 설명 "결제: 한 번만" ' + JSON.stringify(ev[0] && [ev[0].title, ev[0].color]));
+  const rent = g.events(ME).filter((e) => /월세/.test(e.title));
+  ok(rent.length >= 10, '매달 항목 일정은 그대로 (' + rent.length + '개)');
+});
+
+t('spot-pay-app', async () => {
+  const h = await H.open(Object.assign({}, LIFE, { now: '2026-11-30T10:00', viewport: { width: 390, height: 844 } })); const p = h.page;
+  await p.click('.tabbar [data-tab="list"]'); await sleep(p, 400);
+  const avg0 = await p.textContent('#countTxt');
+  await goCal(p);
+  await p.click('#calNext'); await sleep(p, 400);
+  // 결제 없는 날도 눌림 → 맨 아래 추가 줄
+  await p.click('#cal [data-day="2026-12-19"]'); await sleep(p, 300);
+  const day = await p.evaluate(() => ({ head: document.querySelector('#home .sec').textContent, add: !!document.querySelector('#home .row.addday'), empty: !!document.querySelector('#home .empty') }));
+  ok(/12월 19일 토요일/.test(day.head) && /결제 없음/.test(day.head) && day.add && !day.empty, '빈 날을 누르면 "결제 없음" + 추가 줄 ' + JSON.stringify(day));
+  const fab = await p.evaluate(() => { const a = document.querySelector('#home .row.addday').getBoundingClientRect(), b = document.getElementById('addBtn').getBoundingClientRect(); return a.bottom <= b.top || a.right <= b.left; });
+  ok(fab, '추가 줄과 + 단추가 안 겹침');
+  // 뒤로 가기: 창만 닫히고 고른 날짜 그대로
+  await p.click('#home .row.addday .rb'); await sleep(p, 450);
+  ok(await sheetOn(p), '추가 창이 열림');
+  await p.goBack(); await sleep(p, 450);
+  ok(!(await sheetOn(p)) && /12월 19일/.test(await p.textContent('#home .sec')), '뒤로 가기 → 창만 닫히고 12월 19일 화면 그대로');
+  await p.click('#home .row.addday .rb'); await sleep(p, 450);
+  const f = await p.evaluate(() => {
+    const on = document.querySelector('[data-cyc] button.on'), endF = [...document.querySelectorAll('#sheetBody .fld')].find((x) => /종료일/.test(x.textContent));
+    return { title: document.getElementById('sheetTitle').textContent, on: on && on.textContent, lbl: document.getElementById('dayLbl').textContent, txt: document.getElementById('dayTxt').textContent,
+      back: !document.getElementById('sheetBack').hidden, endShown: !!endF && endF.style.display !== 'none', six: document.querySelectorAll('[data-cyc] button').length };
+  });
+  ok(f.title === '12월 19일 (토) 추가' && f.on === '한 번' && f.lbl === '날짜' && /12월 19일/.test(f.txt) && !f.back && !f.endShown && f.six === 6, "날짜에서 연 창: '한 번'·그 날짜 미리 골라짐, 분류 단계·종료일 없음 " + JSON.stringify(f));
+  await p.fill('#f3', '축의금'); await p.click('#f8'); await p.keyboard.type('100000');
+  await p.click('#saveBtn'); await h.idle(900);
+  let it = srvItem(h, '축의금');
+  ok(it && it.start === '2026-12-19' && it.endDate === '2026-12-19' && it.day === 19 && it.cycle === '매월', '저장: 시작일 = 종료일 = 12/19, 결제일 19 ' + JSON.stringify(it && [it.start, it.endDate, it.day, it.cycle]));
+  const row = await p.evaluate(() => { const r = document.querySelector('#home .row[data-name="축의금"]'); return r && [...r.querySelectorAll('.bdg')].map((b) => b.textContent).join(','); });
+  ok(row === '한 번', "달력 아래 줄에 '한 번'만 (NEW·LAST 없음): " + row);
+  ok(await p.evaluate(() => /10만/.test(document.querySelector('.cd[data-day="2026-12-19"]').textContent)), '달력 19일에 10만');
+  // 같은 이름은 날짜를 붙여 저장
+  await p.click('#cal [data-day="2026-12-26"]'); await sleep(p, 300);
+  await p.click('#home .row.addday .rb'); await sleep(p, 450);
+  await p.fill('#f3', '축의금'); await p.click('#f8'); await p.keyboard.type('50000');
+  await p.click('#saveBtn'); await h.idle(900);
+  ok(!!srvItem(h, '축의금 12/26'), "같은 이름이면 '축의금 12/26'으로 저장 (" + (await h.toast()) + ')');
+  // 목록: 결제일 칸 '12/19 · 한 번', 한 달 평균엔 안 들어감
+  await p.click('.tabbar [data-tab="list"]'); await sleep(p, 500);
+  const li = await p.evaluate(() => { const r = [...document.querySelectorAll('#list .row.tr')].find((e) => e.querySelector('.nm') && e.querySelector('.nm').textContent === '축의금'); return r && [r.querySelector('.dv').textContent, r.querySelector('.cy').textContent]; });
+  ok(li && li[0] === '12/19' && li[1] === '한 번', '목록 결제일 칸 ' + JSON.stringify(li));
+  const avg1 = await p.textContent('#countTxt');
+  ok(avg0.replace(/^\d+개/, '') === avg1.replace(/^\d+개/, ''), '한 달 평균은 그대로: ' + avg0 + ' → ' + avg1);
+  // 고치기: '한 번' → 매월로 바꾸면 끝나는 날 없이 매달
+  await goCal(p);
+  await p.click('#cal [data-day="2026-12-19"]'); await sleep(p, 300);
+  await p.click('#home .row[data-name="축의금"] .rb'); await h.idle(400);
+  await p.click('#dEdit'); await sleep(p, 450);
+  ok(await p.evaluate(() => document.querySelector('[data-cyc] button.on').textContent === '한 번'), "고치는 창에서도 '한 번'이 골라져 있음");
+  await p.click('[data-cyc] button[data-v="매월"]'); await sleep(p, 200);
+  await p.click('#saveBtn'); await h.idle(900);
+  it = srvItem(h, '축의금');
+  ok(it && !it.endDate && it.day === 19 && it.start === '2026-12-19', '매월로 바꾸면 종료일 없이 12/19부터 매달 ' + JSON.stringify(it && [it.start, it.endDate, it.endText, it.day]));
+  ok(!realErrors(h).length, '화면 오류 없음 ' + JSON.stringify(h.errors));
+  await h.close();
+});
+
+t('spot-pay-overdue', async () => {
+  // 지난달 안 낸 '한 번' 결제: 이번 달 '지난 결제'에 남고, 누르면 냄
+  const seed = { accounts: [], items: [{ n: '월세', amt: 650000, day: 25, start: '2026-11-25' }, { n: '병원비', amt: 50000, day: 18, start: '2026-11-18', end: '2026-11-18', auto: 'X' }] };
+  const h = await H.open({ seed, seedAt: '2026-11-02', now: '2026-12-05T10:00', viewport: VP, latency: 60 }); const p = h.page;
+  const st = await p.evaluate(() => { const r = document.querySelector('#home .row[data-name="병원비"]'); return r && r.querySelector('.st').textContent; });
+  ok(st && /지남/.test(st), "12월에도 '지난 결제'에 병원비가 남음: " + st);
+  ok(!(await p.evaluate(() => /기록 없음/.test(document.getElementById('home').textContent) && /병원비/.test(document.getElementById('home').textContent) && document.querySelectorAll('#home .row[data-name="병원비"]').length > 1)), "'기록 없음' 줄과 두 번 안 나옴");
+  await p.click('#home .row[data-name="병원비"] .chk'); await h.idle(900);
+  ok(srvItem(h, '병원비').paid === '2026-11-18', '체크하면 11/18 낸 걸로 저장');
   ok(!realErrors(h).length, '화면 오류 없음');
   await h.close();
 });
