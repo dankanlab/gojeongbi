@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>이용약관 · 고정비 달력</title>
+<meta name="theme-color" content="#f2f4f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101013" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+:root { --bg: #f2f4f6; --card: #ffffff; --ink: #191f28; --ink2: #333d4b; --muted: #8b95a1; --line: #eceef1; --accent: #2b44b0; }
+@media (prefers-color-scheme: dark) { :root { --bg: #101013; --card: #1c1c21; --ink: #f2f3f5; --ink2: #dadde2; --muted: #868b94; --line: #2a2b31; --accent: #b3c0ff; } }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); }
+body { font: 15px/1.7 -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; letter-spacing: -.01em; -webkit-text-size-adjust: 100%; }
+main { max-width: 640px; margin: 0 auto; padding: calc(16px + env(safe-area-inset-top)) 20px calc(48px + env(safe-area-inset-bottom)); }
+.back { display: inline-flex; align-items: center; min-height: 44px; margin-left: -4px; padding: 0 4px; color: var(--ink2); font-size: 14px; font-weight: 600; text-decoration: none; }
+h1 { font-size: 22px; letter-spacing: -.04em; margin: 10px 0 4px; }
+.date { color: var(--muted); font-size: 13px; margin: 0 0 18px; }
+h2 { font-size: 16px; letter-spacing: -.03em; margin: 30px 0 8px; }
+p, li { color: var(--ink2); margin: 0 0 8px; }
+ul { padding-left: 20px; margin: 0 0 8px; }
+.box { background: var(--card); border-radius: 16px; padding: 14px 16px; margin: 12px 0; }
+.box p:last-child, .box ul:last-child, .box li:last-child { margin-bottom: 0; }
+a { color: var(--accent); }
+</style></head>
+<body><main>
+<a class="back" href="./" id="back">← 앱으로 돌아가기</a>
+<h1>이용약관</h1>
+<p class="date">2026년 11월 24일부터 적용</p>
+
+<p>고정비 달력(이하 "앱")은 개인이 만들어 무료로 나누는 고정비 관리 앱이에요. 앱을 쓰면 아래 내용에 동의한 걸로 봐요.</p>
+
+<h2>앱이 하는 일</h2>
+<ul>
+<li>매달 나가는 돈(고정비)을 적어 두고 달력으로 보여줘요.</li>
+<li>냈는지 안 냈는지 내가 직접 체크해 둘 수 있어요.</li>
+<li>"자동이체 자동 체크"를 켜면 자동이체 항목은 결제일이 지난 뒤 앱이 낸 걸로 체크해 둬요.</li>
+<li>캘린더 연동을 켜면 결제일을 내 구글 캘린더에 일정으로 넣어줘요. "결제 전날 알림"을 켜면 그 일정에 전날 오전 9시 알림을 붙여요.</li>
+</ul>
+
+<h2>앱이 하지 않는 일</h2>
+<div class="box"><ul>
+<li>앱은 <b>돈을 내거나 옮기지 않아요.</b> 은행이나 카드사와 연결되지 않고, 실제로 결제됐는지도 알지 못해요.</li>
+<li>납부 체크와 금액은 내가 적은 내용일 뿐이에요. 자동 체크도 날짜만 보고 한 표시라서, 실제로 돈이 빠져나갔는지 확인한 게 아니에요. 실제 결제와 납부는 은행·카드사에서 직접 확인해 주세요.</li>
+</ul></div>
+
+<h2>계정과 내용</h2>
+<ul>
+<li>구글 계정으로 로그인해서 써요. 내 목록은 내 구글 계정 몫으로만 저장되고, 다른 사용자와 섞이지 않아요.</li>
+<li>내가 적은 내용은 내 것이에요. 어떤 정보를 어디에 두는지는 <a href="privacy.html">개인정보 처리방침</a>에 적어 뒀어요.</li>
+</ul>
+
+<h2>책임</h2>
+<ul>
+<li>앱은 있는 그대로 제공돼요. 내용이 항상 정확하다거나 앱이 끊기지 않고 계속 운영된다고 보장하지 않아요.</li>
+<li>결제일을 놓치거나, 알림이 오지 않거나, 금액이 달라서 생긴 연체료 같은 손해는 앱이 책임지지 않아요. 중요한 결제는 꼭 따로 확인해 주세요.</li>
+<li>구글 서비스(로그인, 저장, 캘린더)에 문제가 생기면 앱도 안 될 수 있어요.</li>
+<li>개인이 운영하는 앱이라 미리 알리지 못하고 기능이 바뀌거나 운영을 멈출 수 있어요.</li>
+</ul>
+
+<h2>그만 쓰기</h2>
+<p>언제든 그만 쓸 수 있어요. 앱 아래 마이 탭 맨 아래의 "내 자료 모두 지우기"를 누르면 서버에 저장된 내 자료가 지워지고 매일 새벽 캘린더 맞추기도 멈춰요. 그다음 구글 계정 설정에서 이 앱의 권한을 끊으면 돼요. 로그아웃만 하면 이 기기에서만 지워지고 서버의 자료는 남아요. 자세한 방법은 <a href="privacy.html">개인정보 처리방침</a>의 "지우기와 그만 쓰기"에 있어요.</p>
+
+<h2>바뀌면</h2>
+<p>약관이 바뀌면 이 페이지의 적용 날짜를 고쳐서 알려요.</p>
+
+<h2>문의</h2>
+<p><a href="mailto:dankanlab@gmail.com">dankanlab@gmail.com</a> 으로 보내 주세요.</p>
+</main>
+<script>
+/* 앱에서 넘어왔으면 뒤로 가기(앱 화면이 그대로 돌아옴), 주소로 바로 들어왔으면 앱 첫 화면으로 */
+document.getElementById('back').addEventListener('click', function (e) {
+  if (document.referrer && document.referrer.indexOf(location.origin) === 0 && history.length > 1) { e.preventDefault(); history.back(); }
+});
+</script>
+</body></html>
