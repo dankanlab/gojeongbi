@@ -699,7 +699,7 @@ body.setup-on .tabbar, body.setup-on #sync, body.setup-on #calNav { display: non
 .newr .din { text-align: center; font-weight: 600; }
 .newr input:focus { background: var(--sel); }
 </style>
-<script>window.FC_CONFIG = {"clientId": "834578695151-gafmlsms6nje66428kmftb45q2pvcpno.apps.googleusercontent.com", "otherId": "AKfycbxHWUwFcdH0w-i-sOxJqR06jpWZ53kKngbFFhpd3pIi5Q4Me02Mslou-IWAJm6qmHtknQ", "otherScript": "1xbaEsaj6b-3q5zkbZ4gBdHzNpynpr5VQZeY42iSwM4Ej_WlEwg4rmS3q", "serverVer": 14, "contact": "dankanlab@gmail.com", "build": 45, "slim": true, "verified": false};</script>
+<script>window.FC_CONFIG = {"clientId": "834578695151-gafmlsms6nje66428kmftb45q2pvcpno.apps.googleusercontent.com", "otherId": "AKfycbxHWUwFcdH0w-i-sOxJqR06jpWZ53kKngbFFhpd3pIi5Q4Me02Mslou-IWAJm6qmHtknQ", "otherScript": "1xbaEsaj6b-3q5zkbZ4gBdHzNpynpr5VQZeY42iSwM4Ej_WlEwg4rmS3q", "serverVer": 14, "contact": "dankanlab@gmail.com", "build": 46, "slim": true, "verified": false};</script>
 <script>
 /* 설치용 앱: 구글 로그인(계정 고르기) + 고른 계정으로 Apps Script 함수 실행.
  * 앱 화면은 google.script.run 으로 서버를 부르는데, 여기서 그걸 'Apps Script API(scripts.run)' 호출로 바꿔 끼움.
@@ -736,17 +736,21 @@ body.setup-on .tabbar, body.setup-on #sync, body.setup-on #calNav { display: non
   }
   function valid(a) { return a.token && a.exp && Date.now() < a.exp - 60000 && !lacking(a); }
 
-  function go(prompt, hint, extra) {
+  /* prompt: 'none'(화면 없이 조용히) · 'select_account'(계정 고르기) · 'consent'(권한 화면) · ''(안 붙임: 구글이 필요한 화면만 보여줌).
+   * mark: 돌아왔을 때 어떤 길로 갔었는지 구분하는 이름 (없으면 prompt). 'hop' = 조용히 실패 뒤 자동으로 다시 감, 'again' = 로그인 단추(지난 계정으로) */
+  function go(prompt, hint, extra, mark) {
+    var md = mark || prompt;
     // 조용히 새 표를 받으러 갈 때(화면이 새로 열림): 앱이 보내던 작업을 적어 두게 함 → 돌아와서 이어서 함
-    if (prompt === 'none') { try { if (window.FC_AUTH && window.FC_AUTH.onLeave) window.FC_AUTH.onLeave(); } catch (e) {} }
+    if (prompt === 'none' || md === 'hop') { try { if (window.FC_AUTH && window.FC_AUTH.onLeave) window.FC_AUTH.onLeave(); } catch (e) {} }
     var st = Math.random().toString(36).slice(2);
-    try { sessionStorage.setItem('fc_state', st); sessionStorage.setItem('fc_mode', prompt); } catch (e) {}
+    try { sessionStorage.setItem('fc_state', st); sessionStorage.setItem('fc_mode', md); } catch (e) {}
     // 구글에 다녀오는 사이 이 창의 기억(sessionStorage)이 비는 경우가 있어요(홈 화면 앱, 다른 탭으로 돌아옴). 기기 저장소에도 10분짜리로 적어 둠
-    try { localStorage.setItem('fc_ost', JSON.stringify({ s: st, m: prompt, t: Date.now() })); } catch (e) {}
+    try { localStorage.setItem('fc_ost', JSON.stringify({ s: st, m: md, t: Date.now() })); } catch (e) {}
     var q = {
       client_id: C.clientId, redirect_uri: APP_URL, response_type: 'token', scope: SCOPES + (extra ? ' ' + extra : ''),
-      include_granted_scopes: 'true', state: st, prompt: prompt
+      include_granted_scopes: 'true', state: st
     };
+    if (prompt) q.prompt = prompt;
     if (hint) q.login_hint = hint;
     location.replace('https://accounts.google.com/o/oauth2/v2/auth?' + Object.keys(q).map(function (k) { return k + '=' + encodeURIComponent(q[k]); }).join('&'));
   }
@@ -783,6 +787,8 @@ body.setup-on .tabbar, body.setup-on #sync, body.setup-on #calNav { display: non
   }
   // 조용히 새 표 받기(prompt=none)가 실패한 경우만. 계정 고르기·권한 화면에서 취소하고 온 건 실패가 아님(지금 계정 그대로 씀)
   var silentFailed = !!(back && back.error && mode === 'none');
+  // 지난 계정으로 다시 로그인하러 갔다가(자동·단추) 구글 화면에서 취소하고 온 경우: 또 자동으로 보내지 않고 로그인 화면에 둠
+  var hopFailed = !!(back && back.error && (mode === 'hop' || mode === 'again'));
   var bye = null; try { bye = sessionStorage.getItem('fc_bye'); sessionStorage.removeItem('fc_bye'); } catch (e) {}
 
   var waiting = [], fetchingEmail = null;
@@ -802,7 +808,7 @@ body.setup-on .tabbar, body.setup-on #sync, body.setup-on #calNav { display: non
         var other = x.chk ? (!now || was !== now) : (!!now && !!was && was !== now);
         var swapped = other && !x.chk;
         if (other) { forget(); delete x.srv; }
-        if (now) x.email = u.email; else if (x.chk) delete x.email;
+        if (now) { x.email = u.email; x.last = u.email; } else if (x.chk) delete x.email;
         delete x.chk;
         put(x);
         if (swapped) { location.reload(); return new Promise(function () {}); }   // 앞 계정 화면이 이미 떠 있을 수 있어 새로 엶
@@ -824,10 +830,20 @@ body.setup-on .tabbar, body.setup-on #sync, body.setup-on #calNav { display: non
         return y.token;
       });
     }
-    if (x.email && !x.chk && !silentFailed) { go('none', x.email); return new Promise(function () {}); }
+    if (x.email && !x.chk && !silentFailed && !hopFailed) { go('none', x.email); return new Promise(function () {}); }
+    // 조용히 새 표 받기가 실패(구글이 비밀번호나 권한 확인을 다시 요구): 앱 로그인 화면·계정 고르기 없이 지난 계정으로 바로 구글에 다녀옴
+    if (silentFailed && canHop(x)) { hop(x); return new Promise(function () {}); }
     showLogin();
     return new Promise(function (res) { waiting.push(res); });
   }
+  /** 다시 로그인할 때 구글에 알려 줄 지난 계정 (로그아웃하면 지워짐) */
+  function hintOf(x) { return (x && (x.last || x.email)) || ''; }
+  function canHop(x) {
+    if (!hintOf(x) || inApp()) return false;
+    var t = 0; try { t = Number(localStorage.getItem('fc_hop')) || 0; } catch (e) {}
+    return !(t && Date.now() - t < 10 * 60000);   // 10분 안에 이미 한 번 다녀왔으면 또 안 감 (구글이 계속 돌려보내도 왔다 갔다 반복 안 함)
+  }
+  function hop(x) { try { localStorage.setItem('fc_hop', String(Date.now())); } catch (e) {} go('', hintOf(x), null, 'hop'); }
 
   function rawErr(d) {
     var e = d && d.error;
@@ -908,6 +924,11 @@ body.setup-on .tabbar, body.setup-on #sync, body.setup-on #calNav { display: non
     var el = document.getElementById('fcLogin');
     if (!el) return;
     el.classList.add('on');
+    // 전에 쓰던 계정이 있으면: 단추가 그 계정으로 바로 감(구글 계정 고르기·이메일 입력 없이). 다른 사람은 '다른 계정'
+    var lx = get(), hn = hintOf(lx), wb = document.getElementById('fcWho'), wt = document.getElementById('fcGoTxt');
+    var showWho = !!hn && !lacking(lx) && !bye && !inApp();
+    if (wb) { wb.hidden = !showWho; document.getElementById('fcWhoMail').textContent = showWho ? hn : ''; }
+    if (wt) wt.textContent = showWho ? '구글로 다시 로그인' : '구글 계정으로 시작하기';
     if (lacking(get())) {   // 구글 권한 화면에서 체크를 다 안 하고 온 경우
       var le = document.getElementById('fcErr');
       le.className = 'err lack';
@@ -956,13 +977,21 @@ body.setup-on .tabbar, body.setup-on #sync, body.setup-on #calNav { display: non
     var b = document.getElementById('fcGo');
     if (b) b.onclick = function () {
       if (inApp()) { showInApp(); try { document.getElementById('fcErr').scrollIntoView({ block: 'center' }); } catch (e) {} return; }
-      var x = get(); if (lacking(x)) go('consent', x.chk ? '' : (x.email || '')); else go('select_account');
+      var x = get();
+      if (lacking(x)) go('consent', x.chk ? '' : (x.email || ''));
+      else if (hintOf(x)) go('', hintOf(x), null, 'again');   // 지난 계정으로: 구글이 필요한 화면(비밀번호·권한)만 보여줌
+      else go('select_account');
     };
+    var o = document.getElementById('fcOther');
+    if (o) o.onclick = function () { go('select_account'); };
     if (valid(get()) && (!get().email || get().chk)) loadEmail();
     // 구글 심사(검증)를 통과한 뒤에는 '확인되지 않은 앱' 화면이 안 나와서 그 안내를 뺌
     if (C.verified) { var unv = document.getElementById('fcUnv'); if (unv && unv.parentNode) unv.parentNode.removeChild(unv); }
   });
   if (back && back.access_token) loadEmail();
+  /* 로그인 표·지난 계정이 든 이 기기 저장 공간을, 폰 공간이 모자랄 때 브라우저가 지우지 않게 요청.
+   * 크롬·삼성 인터넷·사파리는 묻는 창 없이 알아서 정함. 파이어폭스는 묻는 창이 떠서 뺌 */
+  try { if (get().email && navigator.storage && navigator.storage.persist && !/Firefox|FxiOS/i.test(navigator.userAgent || '')) navigator.storage.persisted().then(function (p) { if (!p) return navigator.storage.persist(); }).catch(function () {}); } catch (e) {}
 
   /* ---------- 서버 업데이트 (앱 주인만): 버튼 하나로 새 코드 올리고 배포까지 ----------
    * 이 사이트의 setup/Code.gs.txt 를 모두용 서버 프로젝트에 넣고 → 새 버전 → 같은 배포 주소에 연결. */
@@ -1014,7 +1043,7 @@ body.setup-on .tabbar, body.setup-on #sync, body.setup-on #calNav { display: non
     switchAccount: function () { go('select_account'); },
     logout: function (byeMark) { put({}); forget(); if (byeMark) { try { sessionStorage.setItem('fc_bye', '1'); } catch (e) {} } location.reload(); },
     /** 이 기기에 남은 지난 화면을 먼저 보여줘도 되는지: 확인된 로그인 표가 있거나, 곧 조용히 새로 받을 때만 (로그인 화면이 뜰 땐 안 됨) */
-    trusted: function () { var x = get(); return !x.chk && !lacking(x) && (valid(x) || !!(x.email && !silentFailed)); },
+    trusted: function () { var x = get(); return !x.chk && !lacking(x) && (valid(x) || !!(x.email && !silentFailed && !hopFailed)); },
     contact: C.contact || '',
     /** 시트 → 앱 저장 공간 옮기기용: 모두용 서버(other) / 주인 서버(owner)를 골라서 부름 */
     hasOther: !!C.otherId,
@@ -1075,6 +1104,10 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
 .fcl li i svg { width: 13px; height: 13px; }
 .fcl .sp { flex: 1 0 24px; }
 .fcl .gbtn { display: flex; align-items: center; justify-content: center; gap: 10px; height: 54px; border-radius: var(--r-ctl); background: var(--card); color: var(--ink); font-size: 17px; font-weight: 700; box-shadow: 0 1px 3px rgba(0,0,0,.08), inset 0 0 0 1px var(--fill2); }
+.fcl .who { display: flex; align-items: center; justify-content: center; margin-top: 4px; font-size: 13px; color: var(--sub); }
+.fcl .who[hidden] { display: none; }
+.fcl .who span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fcl .who button { flex: none; min-height: 44px; padding: 0 8px; font-size: 13px; font-weight: 600; color: var(--ink2); text-decoration: underline; text-underline-offset: 3px; }
 .fcl .err { color: var(--red-text); font-size: 13px; font-weight: 600; text-align: center; margin-top: 10px; }
 .fcl .err:empty { display: none; }
 .fcl .err.lack { color: var(--ink); font-weight: 500; line-height: 1.55; word-break: keep-all; text-align: left; background: var(--card, transparent); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; } .fcl .err.lack b { font-weight: 700; }
@@ -1107,7 +1140,8 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
     <div class="t" id="instText"><b>앱으로 설치하기</b>브라우저 표시 없이 앱처럼 열려요</div>
     <button class="go" id="instBtn" type="button">설치</button>
   </div>
-  <button class="gbtn" id="fcGo" type="button"><svg width="20" height="20" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>구글 계정으로 시작하기</button>
+  <button class="gbtn" id="fcGo" type="button"><svg width="20" height="20" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg><span id="fcGoTxt">구글 계정으로 시작하기</span></button>
+  <div class="who" id="fcWho" hidden><span id="fcWhoMail"></span><button type="button" id="fcOther">다른 계정</button></div>
   <div class="err" id="fcErr"></div>
   <p class="fine">목록은 고른 구글 계정에만 저장돼요. <span id="fcUnv">처음에 '확인되지 않은 앱' 화면이 나오면 고급 → 이동을 누르고, </span>권한 화면에서는 <b>모두 선택</b>을 체크해주세요.</p>
   <div class="legal"><a href="privacy.html">개인정보 처리방침</a><a href="terms.html">이용약관</a><a href="mailto:dankanlab@gmail.com">문의</a></div>
