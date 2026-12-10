@@ -961,15 +961,17 @@ t('gap-account-switch', async () => {
     await p.click('#sheetClose'); await sleep(p, 300);
     // A의 로그인 표가 만료됐고, 조용히 새로 받기도 실패 → 로그인 화면
     await p.evaluate(() => { localStorage.setItem('fc_admin', 'a@example.com'); const a = JSON.parse(localStorage.getItem('fc_auth')); a.exp = Date.now() - 1000; localStorage.setItem('fc_auth', JSON.stringify(a)); });
-    h.google.silent = false; h.userinfoDelay = 500;
+    // 조용히 실패 → 앱이 A 계정으로 구글에 한 번 더 다녀옴 → 거기서 취소(다른 사람 B가 쓰려는 상황) → 로그인 화면
+    h.google.silent = false; h.google.cancel = true; h.userinfoDelay = 500;
     await p.reload();
     await p.waitForSelector('#fcLogin.on', { timeout: 8000 });
+    h.google.cancel = false;
     return h;
   };
   let h = await mk(), p = h.page;
   ok(!(await bodyHas(p, '정수기 렌탈')), '로그인 화면 뒤에 앞 계정 내용을 깔아 두지 않음');
   h.google.pick = B_ACC;
-  await p.click('#fcGo');
+  await p.click('#fcOther');
   await p.waitForFunction(() => !document.getElementById('fcLogin').classList.contains('on'), null, { timeout: 8000 });
   await sleep(p, 250);
   ok(!(await bodyHas(p, '정수기 렌탈')), '다른 계정(B)으로 들어온 직후에도 A 항목이 안 보임 (서버 답 오기 전)');
@@ -1580,6 +1582,67 @@ t('login-state-lost', async () => {
   await p.goto(h.base + '#access_token=tok-evil%40example.com&token_type=Bearer&expires_in=3600&state=zzz'); await p.reload(); await sleep(p, 1000);
   const v2 = await p.evaluate(() => ({ login: document.getElementById('fcLogin').classList.contains('on'), tok: (JSON.parse(localStorage.getItem('fc_auth') || '{}') || {}).token || '' }));
   ok(v2.login && !v2.tok, '확인 값이 안 맞는 로그인 표는 받지 않음');
+  await h.close();
+});
+
+// 로그인 표가 만료되고 조용히 새로 받기도 실패한 경우 (구글이 비밀번호·권한 확인을 다시 요구. 2026-12-10 사용자 신고: "로그인 풀려 있고 메일창이 뜸")
+// → 앱 로그인 화면·구글 계정 고르기 없이 지난 계정으로 바로 구글에 다녀와서 그대로 씀
+t('login-expired-hop', async () => {
+  const expire = (p) => p.evaluate(() => { const a = JSON.parse(localStorage.getItem('fc_auth')); a.exp = Date.now() - 1000; localStorage.setItem('fc_auth', JSON.stringify(a)); });
+  const st = (p) => p.evaluate(() => ({ login: document.getElementById('fcLogin').classList.contains('on'), who: document.getElementById('fcWho').hidden ? '' : document.getElementById('fcWhoMail').textContent, btn: document.getElementById('fcGoTxt').textContent, msg: document.getElementById('fcErr').textContent, auth: JSON.parse(localStorage.getItem('fc_auth') || '{}') }));
+  const trip = (o) => JSON.stringify(o.map((x) => [x.prompt, x.hint]));
+  // ① 자동으로 다녀와서 그대로
+  let h = await H.open(LIFE); let p = h.page;
+  await sleep(p, 1500); await h.idle();
+  await expire(p);
+  h.google.silent = false;
+  let a0 = h.oauth.length;
+  await p.reload(); await h.idle(2500);
+  let o = h.oauth.slice(a0);
+  ok(o.length === 2 && o[0].prompt === 'none' && o[1].prompt === null && o[1].hint === h.email, '조용히 실패 → 계정 고르기 없이(prompt 없음) 지난 계정으로 구글에 한 번 더 감 ' + trip(o));
+  let v = await st(p);
+  ok(!v.login && await homeHas(p, '월세'), '앱 로그인 화면 없이 내 목록이 그대로 나옴');
+  ok(v.auth.email === h.email && !v.auth.chk && v.auth.last === h.email, '같은 계정으로 확인 끝 ' + JSON.stringify({ e: v.auth.email, chk: v.auth.chk, last: v.auth.last }));
+  // ② 10분 안에 또 실패하면: 왔다 갔다 반복하지 않고 로그인 화면 (지난 계정으로 다시 로그인 단추)
+  await expire(p);
+  a0 = h.oauth.length;
+  await p.reload(); await h.idle(1500);
+  o = h.oauth.slice(a0);
+  v = await st(p);
+  ok(o.length === 1 && o[0].prompt === 'none' && v.login, '10분 안에 또 실패하면 자동으로 또 안 가고 로그인 화면 ' + trip(o));
+  ok(v.who === h.email && v.btn === '구글로 다시 로그인' && !v.msg, '로그인 화면에 지난 계정 + "구글로 다시 로그인" ' + JSON.stringify({ who: v.who, btn: v.btn, msg: v.msg }));
+  ok(!(await bodyHas(p, '정수기 렌탈')), '로그인 화면 뒤에 목록을 깔아 두지 않음');
+  await h.shot('t-login-again');
+  a0 = h.oauth.length;
+  await p.click('#fcGo'); await h.idle(2500);
+  o = h.oauth.slice(a0);
+  v = await st(p);
+  ok(o.length >= 1 && o[0].prompt === null && o[0].hint === h.email && !v.login && await homeHas(p, '월세'), '단추를 누르면 계정 고르기 없이 지난 계정으로 들어감 ' + trip(o));
+  ok(realErrors(h).length === 0, '화면 오류 0건 ' + JSON.stringify(realErrors(h)));
+  await h.close();
+
+  // ③ 자동으로 간 구글 화면에서 취소: 또 자동으로 안 보내고 로그인 화면
+  h = await H.open(LIFE); p = h.page;
+  await sleep(p, 1500); await h.idle();
+  await expire(p);
+  h.google.silent = false; h.google.cancel = true;
+  a0 = h.oauth.length;
+  await p.reload(); await h.idle(2000);
+  o = h.oauth.slice(a0);
+  v = await st(p);
+  ok(o.length === 2 && v.login && /취소/.test(v.msg) && v.who === h.email, '구글에서 취소하면 로그인 화면(취소 안내 + 지난 계정), 더 안 감 ' + JSON.stringify({ trips: trip(o), msg: v.msg }));
+  // '다른 계정'은 구글 계정 고르기로
+  h.google.cancel = false; h.google.pick = B_ACC; h.gas.call(B_ACC, 'api_load', [false]);
+  a0 = h.oauth.length;
+  await p.click('#fcOther'); await h.idle(2500);
+  o = h.oauth.slice(a0);
+  v = await st(p);
+  ok(o.length >= 1 && o[0].prompt === 'select_account' && v.auth.email === B_ACC && !v.login, '"다른 계정"은 구글 계정 고르기로 감 → B로 들어감 ' + trip(o));
+  // 로그아웃하면 지난 계정을 기억하지 않음
+  await openMy(p, 500); await p.click('#mLogout'); await p.waitForSelector('#fcLogin.on', { timeout: 8000 }); await sleep(p, 300);
+  v = await st(p);
+  ok(!v.who && v.btn === '구글 계정으로 시작하기' && !v.auth.last && !v.auth.email, '로그아웃 뒤엔 지난 계정이 안 보이고 처음 시작 단추 ' + JSON.stringify({ who: v.who, btn: v.btn }));
+  ok(realErrors(h).length === 0, '화면 오류 0건 ' + JSON.stringify(realErrors(h)));
   await h.close();
 });
 
