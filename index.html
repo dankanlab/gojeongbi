@@ -334,6 +334,16 @@ body:not(.on-my) .tab { padding-bottom: calc(146px + env(safe-area-inset-bottom)
 .dnum { font-size: 28px; font-weight: 800; letter-spacing: -.04em; line-height: 1.25; }
 .dnum small { font-size: 20px; font-weight: 700; margin-left: 1px; }
 .dnum.none { font-size: 20px; font-weight: 700; color: var(--muted); }
+/* 미확정(첫 결제 전이라 금액·결제일이 아직 확실하지 않음): 값에 점선 밑줄 하나. 글자색을 따라가서 빨강·초록·어둡게도 그대로 */
+.unc { text-decoration: underline dashed; text-decoration-thickness: 1.5px; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); text-decoration-skip-ink: none; }
+.cd .a.unc { text-decoration-thickness: 1px; text-underline-offset: 2px; }
+.dtop { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.dtop .dnum { min-width: 0; }
+.uqb { flex: none; position: relative; height: 32px; padding: 0 12px; border-radius: 16px; background: var(--fill); color: var(--accent-text); font-size: 13px; font-weight: 700; white-space: nowrap; }
+.uqb::after { content: ''; position: absolute; left: -4px; right: -4px; top: -6px; bottom: -6px; }
+.uqrow { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 0 0 16px; border-radius: var(--r-ctl); background: var(--fill); font-size: 15px; font-weight: 600; }
+.uqrow span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.uqrow .lnk { margin: 0; height: 48px; padding: 0 16px; color: var(--accent-text); font-weight: 700; }
 .dmeta { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; margin: 4px 0 16px; font-size: 13px; color: var(--sub); }
 .pill { flex: none; height: 24px; padding: 0 8px; border-radius: 12px; display: inline-flex; align-items: center; font-size: 12px; font-weight: 700; white-space: nowrap; background: var(--fill); color: var(--sub); }
 .pill.red { background: var(--red-soft); color: var(--red-text); }
@@ -434,6 +444,14 @@ body:not(.on-my) .tab { padding-bottom: calc(146px + env(safe-area-inset-bottom)
 .lrow { display: flex; align-items: center; }
 .lrow > label { flex: 1; }
 .lnk { flex: none; height: 44px; min-width: 44px; margin: -14px -6px -10px 0; padding: 0 6px; display: flex; align-items: center; justify-content: flex-end; font-size: 13px; font-weight: 600; color: var(--sub); }
+/* '금액'·'결제일' 이름 줄 오른쪽 '미확정' 켜고 끄기 (줄이 안 늘게 .lnk 그대로) */
+.lnk.uq { gap: 5px; margin: -14px 0 -10px 2px; justify-content: flex-start; }
+.lrow.uql > label { flex: none; }
+.lrow.uql::after { content: ''; flex: 1; }
+.uq i { flex: none; width: 15px; height: 15px; border-radius: 4px; border: 1.5px solid var(--ring); display: flex; align-items: center; justify-content: center; color: transparent; transition: background .15s, border-color .15s; }
+.uq i svg { width: 10px; height: 10px; }
+.uq[aria-pressed="true"] { color: var(--accent-text); font-weight: 700; }
+.uq[aria-pressed="true"] i { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .inp { display: flex; align-items: baseline; gap: 6px; min-height: 44px; padding: 2px 0 6px; border-bottom: 2px solid var(--fill2); transition: border-color .15s; cursor: text; }
 .inp:focus-within { border-color: var(--accent); }
 .inp input { flex: 1; min-width: 0; width: 100%; border: 0; border-radius: 0; background: none; outline: none; padding: 0; font-size: 20px; font-weight: 700; letter-spacing: -.03em; line-height: 1.5; -webkit-appearance: none; appearance: none; }
@@ -699,7 +717,7 @@ body.setup-on .tabbar, body.setup-on #sync, body.setup-on #calNav { display: non
 .newr .din { text-align: center; font-weight: 600; }
 .newr input:focus { background: var(--sel); }
 </style>
-<script>window.FC_CONFIG = {"clientId": "834578695151-gafmlsms6nje66428kmftb45q2pvcpno.apps.googleusercontent.com", "otherId": "AKfycbxHWUwFcdH0w-i-sOxJqR06jpWZ53kKngbFFhpd3pIi5Q4Me02Mslou-IWAJm6qmHtknQ", "otherScript": "1xbaEsaj6b-3q5zkbZ4gBdHzNpynpr5VQZeY42iSwM4Ej_WlEwg4rmS3q", "serverVer": 14, "contact": "dankanlab@gmail.com", "build": 46, "slim": true, "verified": false};</script>
+<script>window.FC_CONFIG = {"clientId": "834578695151-gafmlsms6nje66428kmftb45q2pvcpno.apps.googleusercontent.com", "otherId": "AKfycbxHWUwFcdH0w-i-sOxJqR06jpWZ53kKngbFFhpd3pIi5Q4Me02Mslou-IWAJm6qmHtknQ", "otherScript": "1xbaEsaj6b-3q5zkbZ4gBdHzNpynpr5VQZeY42iSwM4Ej_WlEwg4rmS3q", "serverVer": 14, "contact": "dankanlab@gmail.com", "build": 47, "slim": true, "verified": false};</script>
 <script>
 /* 설치용 앱: 구글 로그인(계정 고르기) + 고른 계정으로 Apps Script 함수 실행.
  * 앱 화면은 google.script.run 으로 서버를 부르는데, 여기서 그걸 'Apps Script API(scripts.run)' 호출로 바꿔 끼움.
@@ -1882,6 +1900,37 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
   var ONCE = '한 번';
   function isOnce(it) { return !!(it && it.start && it.endDate && it.start === it.endDate); }
   function oncePaid(it) { return !!(it.paid && it.paid >= it.start); }
+  /* ---------- 미확정: 첫 결제 전이라 금액·결제일이 아직 확실하지 않은 항목 ----------
+   * 따로 칸 없이 메모 칸 맨 앞 태그로 저장 (서버·다른 기기·캘린더 설명에 그대로 통함):
+   *   "[금액 미확정] 메모" / "[날짜 미확정]" / "[금액·날짜 미확정] 메모"
+   * it.v[메모 칸]은 태그째 원본 그대로 둠 (되돌리기·내보내기·가져오기·목록 칸 고치기가 손 안 대도 태그를 지킴).
+   * 화면용 it.memo는 태그를 뗀 글, it.unc = { a: 금액 미확정, d: 날짜 미확정 } (둘 다 아니면 null) */
+  var UNC_RE = /^\[(금액|날짜|금액·날짜) 미확정\]\s*/;
+  function memoFieldOf() { return S && S.meta && S.meta.fields ? S.meta.fields.filter(function (f) { return f.kind === 'memo'; })[0] : null; }
+  function uncSplit(t) {
+    t = String(t == null ? '' : t);
+    var m = UNC_RE.exec(t);
+    return m ? { a: m[1] !== '날짜', d: m[1] !== '금액', text: t.slice(m[0].length).trim() } : { a: false, d: false, text: t };
+  }
+  function uncJoin(a, d, text) {
+    var k = a && d ? '금액·날짜' : a ? '금액' : d ? '날짜' : '';
+    text = String(text == null ? '' : text).trim();
+    return k ? '[' + k + ' 미확정]' + (text ? ' ' + text : '') : text;
+  }
+  /** force: 메모 칸을 방금 바꿈 → 화면용 메모도 다시 씀 */
+  function uncRead(it, force) {
+    if (!it) return;
+    var mf = memoFieldOf();
+    if (!mf || !it.v) { it.unc = null; return; }
+    var x = uncSplit(it.v[mf.col]);
+    it.unc = x.a || x.d ? { a: x.a, d: x.d } : null;
+    if (it.unc || force) it.memo = x.text;
+  }
+  function uncFix(st) { (st && st.items || []).forEach(function (it) { if (!it.sep) uncRead(it); }); }
+  function isUncA(it) { return !!(it && it.unc && it.unc.a); }
+  function isUncD(it) { return !!(it && it.unc && it.unc.d); }
+  /** 값 글자에 점선 밑줄 */
+  function uw(html, on) { return on && html ? '<span class="unc">' + html + '</span>' : html; }
   /** 서버가 v14 전이면 안 낸 '한 번' 결제를 날짜가 지나자마자 '종료'로 치움 → 체크할 때까지 낼 결제로 되살림 */
   function onceFix(st) {
     (st && st.items || []).forEach(function (it) {
@@ -2015,13 +2064,14 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
   function rowHtml(o) {
     var it = o.it;
     var amt = it.amount != null
-      ? '<span class="am">' + esc(num(it.amount)) + '원</span>'
+      ? '<span class="am' + (isUncA(it) ? ' unc' : '') + '">' + esc(num(it.amount)) + '원</span>'
       : '<span class="am none">금액 없음</span>';
+    var stUnc = isUncD(it) && o.check !== 'ack' && o.st !== '냈어요' && o.stc !== 'today';   // '오늘' 채운 알약엔 밑줄 안 그음 (알약 밖으로 삐져나와서)
     return '<button class="chk' + (o.check === 'none' ? ' static' : '') + '" type="button" data-act="' + (o.check || 'toggle') + '"' +
         (o.ackKey ? ' data-key="' + esc(o.ackKey) + '"' : '') + ' aria-label="' + (o.check === 'ack' ? '확인했어요' : '냈어요 체크') + '"><i>' + CHECK_SVG + '</i></button>' +
       '<button class="rb" type="button" data-act="open"><span class="rl"><span class="nl"><span class="nm' + (o.hl ? ' hl' : '') + '">' + esc(it.name) + '</span>' + (o.bdg || '') + '</span>' +
         (o.line2 ? '<span class="t2">' + o.line2 + '</span>' : '') + '</span>' +
-        '<span class="rr">' + amt + (o.st ? '<span class="st' + (o.stc ? ' ' + o.stc : '') + '">' + esc(o.st) + '</span>' : '') + '</span></button>';
+        '<span class="rr">' + amt + (o.st ? '<span class="st' + (o.stc ? ' ' + o.stc : '') + (stUnc ? ' unc' : '') + '">' + esc(o.st) + '</span>' : '') + '</span></button>';
   }
   function joinDot(parts) { return parts.filter(Boolean).join(' · '); }
   function acctTxt(it) { var a = shortAcct(it.account); return a ? esc(a) : ''; }
@@ -2084,13 +2134,13 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
       var ds = ymd(y, m, d);
       var list = byDay[ds] || [];
       var sum = 0, missed = false, allPaid = list.length > 0;
-      var manDay = false, hlDay = false;   // 아직 안 낸 직접 이체가 있는 날: 숫자 옆에 점 / 형광펜 칠한 결제가 있는 날: 숫자에 노란 네모
-      list.forEach(function (o) { if (o.amt != null) sum += o.amt; if (o.st === 'missed') missed = true; if (o.st !== 'paid') { allPaid = false; if (isManual(o.it)) manDay = true; } if (hlAt(o.it, o.due)) hlDay = true; });
+      var manDay = false, hlDay = false, uncDay = false;   // 아직 안 낸 직접 이체가 있는 날: 숫자 옆에 점 / 형광펜 칠한 결제가 있는 날: 숫자에 노란 네모 / 미확정 결제가 있는 날: 금액에 점선
+      list.forEach(function (o) { if (o.amt != null) sum += o.amt; if (o.st === 'missed') missed = true; if (o.st !== 'paid') { allPaid = false; if (isManual(o.it)) manDay = true; } if (hlAt(o.it, o.due)) hlDay = true; if (o.it.unc) uncDay = true; });
       var dow = (first + d - 1) % 7;
       var cls = 'cd' + (dow === 0 ? ' sun' : dow === 6 ? ' sat' : '') + (hol[ds] ? ' hol' : '') + (ds < ts ? ' past' : '') +
         (ds === ts ? ' today' : '') + (ds === view.sel ? ' sel' : '') + (list.length ? ' has' : '') + (manDay ? ' man' : '') + (hlDay ? ' hl' : '');
       h += '<div class="' + cls + '" data-day="' + ds + '"><span class="n">' + d + '</span>' +
-        (SHOW_AMT && list.length ? '<span class="a' + (allPaid ? ' paid' : missed ? ' over' : '') + '">' + (allPaid ? CHECK_SVG : '') + (sum ? man(sum) : list.length + '건') + '</span>' : '') + '</div>';
+        (SHOW_AMT && list.length ? '<span class="a' + (allPaid ? ' paid' : missed ? ' over' : '') + (uncDay ? ' unc' : '') + '">' + (allPaid ? CHECK_SVG : '') + (sum ? man(sum) : list.length + '건') + '</span>' : '') + '</div>';
     }
     for (var t = (first + ld) % 7; t && t < 7; t++) h += '<div class="cd"></div>';
     h += '</div>';
@@ -2100,12 +2150,12 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
     if (!S) { $('sumline').innerHTML = ''; return; }
 
     // 맨 위 요약: 그 달에 더 낼 돈(큰 숫자), 낸 만큼 차는 막대, 낸 돈·전체. 금액이 하나도 없는 달엔 숨김
-    var total = 0, paidSum = 0;
-    occ.forEach(function (o) { if (o.amt != null) { total += o.amt; if (o.st === 'paid') paidSum += o.amt; } });
+    var total = 0, paidSum = 0, uncTot = false, uncLeft = false;   // 금액 미확정 결제가 들어 있으면 그 합계에 점선
+    occ.forEach(function (o) { if (o.amt != null) { total += o.amt; if (o.st === 'paid') paidSum += o.amt; if (isUncA(o.it)) { uncTot = true; if (o.st !== 'paid') uncLeft = true; } } });
     var left = total - paidSum;
     $('sumline').innerHTML = total > 0
-      ? '<div class="hr"><span class="lb">' + m + '월에 더 낼 돈</span><span class="tot">전체 ' + won(total) + '</span></div>' +
-        '<div class="hr"><div class="num" data-fit="hero" data-short="' + esc(wonShort(left)) + '">' + num(left) + '<small>원</small></div><span class="pd"><b>' + won(paidSum) + '</b> 냈어요</span></div>' +
+      ? '<div class="hr"><span class="lb">' + m + '월에 더 낼 돈</span><span class="tot">전체 ' + uw(won(total), uncTot) + '</span></div>' +
+        '<div class="hr"><div class="num' + (uncLeft && left > 0 ? ' unc' : '') + '" data-fit="hero" data-short="' + esc(wonShort(left)) + '">' + num(left) + '<small>원</small></div><span class="pd"><b>' + won(paidSum) + '</b> 냈어요</span></div>' +
         '<div class="bar" role="img" aria-label="' + Math.round(paidSum / total * 100) + '% 냈어요"><i style="width:' + (paidSum / total * 100).toFixed(1) + '%"></i></div>'
       : '';
     fitAll($('sumline'));
@@ -2320,12 +2370,12 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
   function cycleUnit(it) { return cycleShort(it) || '매월'; }
   /** 표의 결제일 칸: 매월이면 '5일'/'말일', 이번 달에 안 나가는 것(3개월마다·매년)은 '3월 20일' */
   function dayCell(it) {
-    var p = parse(it.next || ''), cy = '<small class="cy">' + esc(cycleUnit(it)) + '</small>';
-    if (isOnce(it)) { var q = parse(it.start); return '<span class="dv">' + q.m + '/' + q.d + '</span>' + cy; }
+    var p = parse(it.next || ''), cy = '<small class="cy">' + esc(cycleUnit(it)) + '</small>', dv = '<span class="dv' + (isUncD(it) ? ' unc' : '') + '"';
+    if (isOnce(it)) { var q = parse(it.start); return dv + '>' + q.m + '/' + q.d + '</span>' + cy; }
     if ((it.every || 1) > 1 && p && it.next.slice(0, 7) !== today().slice(0, 7)) {
-      return '<span class="dv" data-fit data-short="' + p.m + '/' + p.d + '">' + p.m + '월 ' + p.d + '일</span>' + cy;
+      return dv + ' data-fit data-short="' + p.m + '/' + p.d + '">' + p.m + '월 ' + p.d + '일</span>' + cy;
     }
-    return '<span class="dv">' + (it.day >= 31 ? '말일' : it.day + '일') + '</span>' + cy;
+    return dv + '>' + (it.day >= 31 ? '말일' : it.day + '일') + '</span>' + cy;
   }
   /** no: 맨 앞 번호(지금 보이는 순서). 분류 색 아이콘 대신 번호를 두고, 분류는 이름 아래 회색 글자로 (한 분류만 골라 볼 땐 생략) */
   function trHtml(it, no) {
@@ -2334,7 +2384,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
     if (!lv.cat) tags += '<span class="tag ctg" data-c="' + (catByK[catKey(it)] || catByK['기타']).c + '">' + esc(catText(it)) + '</span>';
     if (it.section === 5) tags += '<span class="tag">' + (it.status === '종료' ? '종료' : '끝남') + '</span>';
     var nameHtml = '<span class="nw"><span class="nl"><span class="nm' + (hlOf(it.name) ? ' hl' : '') + '">' + esc(it.name) + '</span>' + bdgHtml(it) + '</span>' + (tags ? '<span class="tgs">' + tags + '</span>' : '') + '</span>';
-    var amt = it.amount != null ? '<span class="av" data-fit data-short="' + esc(man(it.amount)) + '">' + esc(num(it.amount)) + '</span>' : '<span class="emp">금액 없음</span>';
+    var amt = it.amount != null ? '<span class="av' + (isUncA(it) ? ' unc' : '') + '" data-fit data-short="' + esc(man(it.amount)) + '">' + esc(num(it.amount)) + '</span>' : '<span class="emp">금액 없음</span>';
     var day = needsDate(it) ? '<span class="nod">넣기</span>' : !it.day ? '<span class="emp">-</span>' : dayCell(it);
     var h = '<div class="tg">' +
       '<div class="tc noc" data-act="expand">' + (no || '') + '</div>' +
@@ -2670,13 +2720,13 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
     firstRender = false;
     fitAll(list);
     // 맨 위 한 줄: 몇 개인지 + 한 달 평균(진행 중인 항목의 '한 달로 치면' 금액을 더한 값. 전체일 땐 서버 요약과 같은 규칙)
-    var n2 = 0, avg = 0;
+    var n2 = 0, avg = 0, avgUnc = false;
     all.forEach(function (it) {
       if (lv.cat && catKey(it) !== lv.cat) return;
       n2++;
-      if (typeof it.monthly === 'number' && (!it.status || it.status === '진행중') && !isOnce(it)) avg += it.monthly;
+      if (typeof it.monthly === 'number' && (!it.status || it.status === '진행중') && !isOnce(it)) { avg += it.monthly; if (isUncA(it)) avgUnc = true; }
     });
-    var ct = (lv.cat ? esc(lv.cat) + ' ' : '') + n2 + '개' + (avg > 0 ? ' · 한 달 평균 <b>' + won(avg) + '</b>' : '');
+    var ct = (lv.cat ? esc(lv.cat) + ' ' : '') + n2 + '개' + (avg > 0 ? ' · 한 달 평균 <b' + (avgUnc ? ' class="unc"' : '') + '>' + won(avg) + '</b>' : '');
     var eb = $('editMode');
     if (eb) { eb.hidden = !rows.length; if (!rows.length && listEditing) { setListEditing(false); listHist(); } }
     var cEl = $('countTxt');
@@ -2714,13 +2764,14 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
   function apply(res) {
     S = res;
     onceFix(S);
+    uncFix(S);
     sticky = {};
     hlFix();
     lastGood = JSON.stringify(res);
     try { localStorage.setItem('fc_state', lastGood); } catch (e) {}
     renderAll();
     chip();
-    if ((sheetMode === 'item' || sheetMode === 'edit') && openName && !findItem(openName)) closeSheet();
+    if ((sheetMode === 'item' || sheetMode === 'edit' || sheetMode === 'unc') && openName && !findItem(openName)) closeSheet();
     else if (sheetMode === 'item' && openName) openItem(openName, true);
     else if (sheetMode === 'acc') openAccounts(true, sheetBackFn);
     if (tab === 'my') renderMy();
@@ -2914,10 +2965,15 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
     if (hlOff) { op.hl = {}; op.hl[name] = hlOff; }
     enqueue(op);
     if (!quiet) {
-      undoToast(it.checked ? name + ' 냈다고 체크했어요' + (hlOff ? '\n형광펜도 지웠어요' : '') : name + ' 체크를 풀었어요', function () {
-        toggle(name, true);
-        if (hlOff && !hlOf(name)) { hlSet(name, hlOff); renderAll(); }
-      });
+      var say = function () {
+        undoToast(it.checked ? name + ' 냈다고 체크했어요' + (hlOff ? '\n형광펜도 지웠어요' : '') : name + ' 체크를 풀었어요', function () {
+          toggle(name, true);
+          if (hlOff && !hlOf(name)) { hlSet(name, hlOff); renderAll(); }
+        });
+      };
+      // 미확정 항목을 냈다고 체크하면: 실제 금액·날짜를 한 번 물어봄 (그냥 닫으면 그때 평소 알림 + 되돌리기)
+      if (it.checked && it.unc && memoFieldOf()) afterHist(function () { if (!sheetMode) openUnc(name, null, say); else say(); });
+      else say();
     }
     return hlOff;
   }
@@ -3012,10 +3068,11 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
   }
   /** 서버 답을 기다리지 않고 화면부터 바꿀 칸 (금액·결제일·시작일·결제 수단·상위 항목). 나머지는 서버 답이 오면 바뀜 */
   function setLocal(it, vals) {
-    var af = amtFieldOf(), df = dayFieldOf(), sf = startFieldOf();
+    var af = amtFieldOf(), df = dayFieldOf(), sf = startFieldOf(), mf = memoFieldOf(), memoHit = false;
     for (var col in vals) {
       var v = vals[col] == null ? '' : vals[col], c = Number(col);
       if (it.v) it.v[col] = v;
+      if (mf && c === mf.col) memoHit = true;
       if (af && c === af.col) it.amount = v === '' ? null : Number(v);
       else if (df && c === df.col) it.day = Number(v) || 0;
       else if (sf && c === sf.col) it.start = String(v);
@@ -3023,6 +3080,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
       else if (S.meta.fields.some(function (f) { return f.col === c && isAutoField(f); })) it.auto = String(v);
       else if (S.meta.fields.some(function (f) { return f.col === c && f.kind === 'parent'; })) it.parent = String(v);
     }
+    if (memoHit) uncRead(it, true);
   }
   /** list: [{ name: 지금 이름, old: 되돌릴 값 }]. 다 되면 say를 알림으로 (quiet면 안 띄움) */
   function undoSaves(list, say, quiet) {
@@ -3057,6 +3115,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
   // foot: 창 맨 아래에 붙어 있는 큰 버튼 (저장·추가). 내용이 길어도 늘 보임
   function openSheet(title, html, mode, back, foot) {
     hideToast();
+    uncAfter = null;
     // 닫혀 있다가 열리거나, 한 단계 더 들어가는 창이면 뒤로 가기용 기록을 한 칸 쌓음
     if (!popping && (!sheetMode || back)) hPush('sheet');
     sheetMode = mode;
@@ -3074,6 +3133,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
   }
   function closeSheet() {
     if (wiping) return;
+    if (uncAfter) { var ua = uncAfter; uncAfter = null; setTimeout(ua, 0); }
     if ((sheetMode === 'add' || sheetMode === 'edit') && draftKey) { clearTimeout(draftTimer); saveDraft(); }
     draftKey = null;
     addKeep = null; addFresh = false;
@@ -3166,14 +3226,16 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
     // 맨 위: 금액 크게 + 상태 알약(지남 빨강 / 오늘 채운 강조색 / 냄 초록) + 언제
     var pill = '', when = '';
     if (isMissing(it)) { pill = '<span class="pill soon">결제일 없음</span>'; when = '달력과 캘린더에 안 나와요'; }
-    else if (it.checked) { pill = '<span class="pill ok">냈어요</span>'; when = it.next ? '다음 ' + esc(fmtDate(it.next)) : esc(it.nextText || ''); }
+    else if (it.checked) { pill = '<span class="pill ok">냈어요</span>'; when = it.next ? '다음 ' + uw(esc(fmtDate(it.next)), isUncD(it)) : esc(it.nextText || ''); }
     else if (it.next) {
       var dd = ddays(it.next);
       pill = '<span class="pill' + (dd < 0 ? ' red' : dd === 0 ? ' today' : '') + '">' + esc(relDay(it.next)) + '</span>';
-      when = esc(fmtDate(it.next)) + ' 결제';
+      when = uw(esc(fmtDate(it.next)), isUncD(it)) + ' 결제';
     } else if (it.nextText) when = esc(it.nextText);
     var meta = joinDot([when, esc(cycleShort(it)), it.amtType === '변동' ? '변동 금액' : '', it.last && !isOnce(it) ? '<span class="lastp">마지막 결제</span>' : '']);
-    var h = (it.amount != null ? '<div class="dnum">' + esc(num(it.amount)) + '<small>원</small></div>' : '<div class="dnum none">금액 없음</div>') +
+    var dn = it.amount != null ? '<div class="dnum' + (isUncA(it) ? ' unc' : '') + '">' + esc(num(it.amount)) + '<small>원</small></div>' : '<div class="dnum none">금액 없음</div>';
+    // 미확정이면 큰 금액 줄 오른쪽 빈자리에 '확정하기' (창 높이는 그대로)
+    var h = (it.unc && memoFieldOf() ? '<div class="dtop">' + dn + '<button class="uqb" type="button" id="dUnc">확정하기</button></div>' : dn) +
       '<div class="dmeta">' + pill + (meta ? '<span>' + meta + '</span>' : '') + '</div>';
     if (it.next && !it.checked && payMode(it) === 'auto' && /자동이체/.test(String(it.method) + ' ' + (it.auto === 'O' ? '자동이체' : ''))) {
       var nd = parse(it.next), dw = new Date(nd.y, nd.m - 1, nd.d).getDay();
@@ -3195,7 +3257,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
     var period = isOnce(it) ? '' : (it.start || it.endDate || it.endText) ? esc(it.start ? fmtDateP(it.start) : '시작일 없음') + ' ~ ' + esc(it.endDate ? fmtDateP(it.endDate) : (it.endText || '무기한')) : '';
     var rows = [
       kv('결제 수단', acct === '?' ? '? (확인 필요)' : acct ? withCopy(acct) : '-', linked ? withCopy(linked) : ''),
-      kv('결제일', esc(dayLabel(it) || '-')),
+      kv('결제일', uw(esc(dayLabel(it) || '-'), isUncD(it) && !!dayLabel(it))),
       payKv(it),
       it.memo && hasCopy(it.memo) ? kv('메모', withCopy(it.memo), '', 'memo') : '',
       it.vendor ? kv('결제처', withCopy(it.vendor)) : '',
@@ -3213,7 +3275,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
     if (kids.length) {
       h += '<div class="glabel">하위 항목 ' + kids.length + '개</div><div class="grp">';
       kids.forEach(function (k) {
-        h += '<button class="li" type="button" data-open="' + esc(k.name) + '"><span>' + esc(k.name) + '</span><span class="r">' + (k.amount != null ? esc(won(k.amount)) : '금액 없음') + '</span>' + CV + '</button>';
+        h += '<button class="li" type="button" data-open="' + esc(k.name) + '"><span>' + esc(k.name) + '</span><span class="r">' + (k.amount != null ? uw(esc(won(k.amount)), isUncA(k)) : '금액 없음') + '</span>' + CV + '</button>';
       });
       h += '</div>';
     }
@@ -3227,12 +3289,80 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
     $('dEdit').onclick = function () { openEdit(it.name); };
     var hb = $('dHl');
     if (hb) hb.onclick = function () { hlToggle(name); };
+    var ub = $('dUnc');
+    if (ub) ub.onclick = function () { openUnc(it.name, function () { openItem(it.name); }); };
     var sure = false;
     $('dDel').onclick = function () {
       if (!sure) { sure = true; this.textContent = '한 번 더 누르면 삭제돼요'; return; }
       closeSheet(); removeItem(it.name);
     };
     $('sheetBody').querySelectorAll('[data-open]').forEach(function (b) { b.onclick = function () { openItem(b.getAttribute('data-open')); }; });
+  }
+
+  /* ---------- 미확정 → 확정 창 ----------
+   * 항목 창 '확정하기', 또는 미확정 항목을 냈다고 체크했을 때(after: 그냥 닫으면 띄울 체크 알림).
+   * 금액 미확정이면 실제 금액(지금 값 채워 둠), 날짜 미확정이면 결제일 한 줄 + '바꾸기'(수정 창으로). '확정'은 태그를 떼고 금액을 같이 저장 */
+  var uncAfter = null;
+  function openUnc(name, back, after) {
+    var it = findItem(name), mf = memoFieldOf(), af = amtFieldOf();
+    if (!it || !it.unc || !mf) { if (after) after(); return; }
+    openName = name;
+    var h = '<div class="tip">' + (after ? '냈다고 체크했어요. ' : '') + '실제 ' + (it.unc.a && it.unc.d ? '금액과 결제일이' : it.unc.a ? '금액이' : '결제일이') + ' 맞으면 확정을 눌러 주세요. 점선 표시가 없어져요.</div>';
+    if (it.unc.a && af) {
+      var mv = it.amount != null ? num(it.amount) : '';
+      h += '<div class="fld"><label for="uqAmt">실제 금액</label><div class="inp big"><span class="grow"><i class="mir">' + esc(mv || '0') + '</i>' +
+        '<input type="text" inputmode="numeric" id="uqAmt" data-money="1" value="' + esc(mv) + '" placeholder="0" autocomplete="off" enterkeyhint="done" maxlength="17"></span><span class="u">원</span></div></div>';
+    }
+    if (it.unc.d) {
+      h += '<div class="fld"><label>결제일</label><div class="uqrow"><span>' + esc(dayLabel(it) || '아직 없음') + '</span><button class="lnk" type="button" id="uqDay">바꾸기</button></div></div>';
+    }
+    openSheet(it.name + ' 확정', h, 'unc', back || null, '<button class="btn primary" type="button" id="uqOk">확정</button><button type="button" class="txtbtn" id="uqLater">아직 몰라요</button>');
+    uncAfter = after || null;
+    var inp = $('uqAmt');
+    if (inp) {
+      var mir = inp.parentNode.querySelector('.mir');
+      inp.addEventListener('input', function () {
+        var dg = inp.value.replace(/[^\d]/g, '');
+        inp.value = dg ? Number(dg).toLocaleString('ko-KR') : '';
+        if (mir) mir.textContent = inp.value || '0';
+      });
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } });
+      inp.parentNode.parentNode.addEventListener('click', function (e) { if (e.target !== inp) inp.focus(); });
+    }
+    var amtNow = function () { return inp ? inp.value.replace(/[^\d]/g, '') : null; };
+    $('uqOk').onclick = function () { uncConfirm(name, amtNow(), back); };
+    $('uqLater').onclick = function () { closeSheet(); };
+    var db = $('uqDay');
+    if (db) db.onclick = function () {
+      // 날짜는 수정 창의 날짜 고르기를 그대로 씀. 확정하는 중이니 '미확정'은 꺼 두고, 여기서 고친 금액도 들고 감
+      var a = amtNow();
+      uncAfter = null;
+      openEdit(name, true);
+      ['uqA', 'uqD'].forEach(function (id) { var b = $(id); if (b) b.setAttribute('aria-pressed', 'false'); });
+      var ae = af && $('f' + af.col);
+      if (ae && a != null) { ae.value = a ? Number(a).toLocaleString('ko-KR') : ''; syncCtl(ae.id); }
+      saveDraft();
+      setTimeout(function () { var b = $('dayBtn'); if (b && sheetMode === 'edit') b.click(); }, 60);
+    };
+  }
+  /** 확정: 메모 태그를 떼고(+ 금액이 바뀌었으면 금액도) 한 번에 저장. 알림의 되돌리기로 둘 다 원래대로 */
+  function uncConfirm(name, amt, back) {
+    var it = findItem(name), mf = memoFieldOf(), af = amtFieldOf();
+    if (!it || !mf) { closeSheet(); return; }
+    var vals = {};
+    vals[mf.col] = uncSplit(it.v[mf.col]).text;
+    if (af && amt && amt !== (it.amount != null ? String(it.amount) : '')) vals[af.col] = amt;   // 비워 두면 지금 금액 그대로
+    var old = prevVals(it, vals);
+    uncAfter = null;
+    buzz();
+    setLocal(it, vals);
+    if (back) sheetUp(); else closeSheet();
+    renderAll();
+    if (!old) return;
+    enqueue({ type: 'save', oldName: name, vals: vals, onDone: function (res) {
+      if (!res.ok) return;
+      undoToast(name + ' 확정했어요' + (af && vals[af.col] ? ' · ' + won(Number(vals[af.col])) : ''), function () { undoSaves([{ name: res.name, old: old }], name + ' 확정 전으로 되돌렸어요'); });
+    } });
   }
 
   /* ---------- 입력 폼 ---------- */
@@ -3338,6 +3468,12 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
   function fbox(el) { return el && el.closest ? el.closest('.f, .fld') : null; }
   function fire(el) { try { el.dispatchEvent(new Event('change', { bubbles: true })); } catch (e) {} }
   /* '더 적기' 안의 칸: 이름 옆에 작게 */
+  /** '금액'·'결제일' 이름 줄 오른쪽 '미확정' 단추 (메모 칸이 있어야 저장할 곳이 있음) */
+  function uqBtn(id, on, what) {
+    if (!memoFieldOf()) return '';
+    return '<button class="lnk uq" type="button" id="' + id + '" aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="' + what + ' 미확정 (아직 확실하지 않아요)"><i>' + CHECK_SVG + '</i>미확정</button>';
+  }
+  function uqOn(id) { var b = $(id); return !!b && b.getAttribute('aria-pressed') === 'true'; }
   function fieldHtml(f, it, cat) {
     if (isCatField(f) && catOn()) {   // 분류: 숨은 값 + 누르면 9가지 그림에서 고르는 단추
       return '<div class="f" data-f="' + f.col + '"><label>분류</label><span class="ctl"><input type="hidden" id="f' + f.col + '" value="' + esc(it ? catText(it) : (cat || '')) + '">' +
@@ -3345,6 +3481,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
     }
     var val = it ? it.v[f.col] : defaultFor(f);
     var stack = f.kind === 'memo';
+    if (stack && it) val = uncSplit(val).text;   // 미확정 태그는 메모 칸에 안 보임 (위 '미확정' 단추가 맡음)
     return '<div class="f' + (stack ? ' stack' : '') + '" data-f="' + f.col + '"><label for="f' + f.col + '">' + esc(shortLabel(f)) + '</label>' +
       (stack ? control(f, val, it ? it.name : '') : '<span class="ctl' + (f.kind === 'dateOrForever' ? ' wrapc' : '') + '">' + control(f, val, it ? it.name : '') + '</span>') + '</div>';
   }
@@ -3363,7 +3500,8 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
     }
     if (isAmtField(f)) {
       var mv = v === '' ? '' : Number(v).toLocaleString('ko-KR');
-      return open + '<label for="' + id + '">금액</label><div class="inp big"><span class="grow"><i class="mir">' + esc(mv || '0') + '</i>' +
+      var lb = '<label for="' + id + '">금액</label>', ub = uqBtn('uqA', isUncA(it), '금액');
+      return open + (ub ? '<div class="lrow uql">' + lb + ub + '</div>' : lb) + '<div class="inp big"><span class="grow"><i class="mir">' + esc(mv || '0') + '</i>' +
         '<input type="text" inputmode="numeric" id="' + id + '" data-money="1" value="' + esc(mv) + '" placeholder="0" autocomplete="off" enterkeyhint="done" maxlength="17"></span><span class="u">원</span></div></div>';
     }
     if (isCycleField(f)) {
@@ -3382,7 +3520,8 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
         '<input type="hidden" id="' + id + '" value="' + esc(v) + '"></div>';
     }
     if (isDayField(f)) {
-      return open + '<label id="dayLbl">결제일</label><button type="button" class="selb empty" id="dayBtn"><span id="dayTxt">며칠에 나가요?</span>' + DOWN_SVG + '</button>' +
+      var dl = '<label id="dayLbl">결제일</label>', dub = uqBtn('uqD', isUncD(it), '결제일');
+      return open + (dub ? '<div class="lrow uql">' + dl + dub + '</div>' : dl) + '<button type="button" class="selb empty" id="dayBtn"><span id="dayTxt">며칠에 나가요?</span>' + DOWN_SVG + '</button>' +
         '<input type="hidden" id="' + id + '" value="' + esc(v) + '">' + (autoFieldOf() ? '' : '<div class="hint" id="dayHint"></div>') + '</div>';
     }
     return open + '<div class="lrow"><label>결제 수단</label><button class="lnk" type="button" data-accmgr="1">관리</button></div>' + control(f, v, '') +
@@ -3398,6 +3537,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
       more += fieldHtml(f, it, cat);
       names.push(shortLabel(f));
       var v = it ? it.v[f.col] : '';
+      if (f.kind === 'memo') v = uncSplit(v).text;
       if (it && v != null && String(v) !== '' && String(v) !== defaultFor(f)) filled.push(shortLabel(f));
     });
     var h = '<div class="ferr" id="formErr"></div>' + main;
@@ -3623,6 +3763,9 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
   function wireForm(it) {
     var body = $('sheetBody');
     FS = { it: it, picked: false, later: false, shown: '' };
+    body.querySelectorAll('.uq').forEach(function (b) {
+      b.onclick = function () { buzz(); b.setAttribute('aria-pressed', uqOn(b.id) ? 'false' : 'true'); };
+    });
     body.querySelectorAll('.fld > .chips').forEach(showOnChip);
     body.querySelectorAll('[data-money]').forEach(function (inp) {
       var mir = inp.parentNode.querySelector('.mir');
@@ -3947,6 +4090,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
       if (!/^f\d+$/.test(el.id)) return;
       o[el.id] = { v: el.value, chips: el.hasAttribute('data-chips') ? el.getAttribute('data-val') : null, mode: el.getAttribute('data-mode'), tag: el.tagName };
     });
+    if ($('uqA') || $('uqD')) o._unc = { v: (uqOn('uqA') ? 'a' : '') + (uqOn('uqD') ? 'd' : '') };
     return o;
   }
   function reopenForm(mode, name, snap) {
@@ -3957,6 +4101,10 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
   }
   function applySnap(snap) {
     for (var id in snap) {
+      if (id === '_unc') {
+        ['uqA', 'uqD'].forEach(function (b, i) { var e = $(b); if (e) e.setAttribute('aria-pressed', String(snap._unc.v || '').indexOf(i ? 'd' : 'a') >= 0 ? 'true' : 'false'); });
+        continue;
+      }
       var el = $(id), x = snap[id];
       if (!el) continue;
       if (x.chips !== null && el.hasAttribute('data-chips')) {
@@ -4234,6 +4382,8 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
         if (nm1 !== nm0) { vals[S.meta.nameCol] = nm1; var nEl = $('f' + S.meta.nameCol); if (nEl) nEl.value = nm1; }
       }
     } else if (it && isOnce(it) && enF && stF && vals[enF.col] === vals[stF.col]) vals[enF.col] = '무기한';   // 한 번 → 매월 등으로 바꾸면 끝나는 날 없이
+    var mfU = memoFieldOf();
+    if (mfU && ($('uqA') || $('uqD')) && vals.hasOwnProperty(mfU.col)) vals[mfU.col] = uncJoin(uqOn('uqA'), uqOn('uqD'), vals[mfU.col]);
     var name = vals[S.meta.nameCol];
     if (name) {
       var dup = items().some(function (x) { return x.name === name && (!it || x.name !== it.name); });
@@ -5016,7 +5166,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
   var cached = load('fc_state');
   // 이 기기에 남은 지난 화면은 같은 계정일 때만 먼저 보여줌 (다른 계정 내용이 잠깐이라도 보이면 안 됨)
   var who = (window.FC_AUTH && window.FC_AUTH.trusted()) ? window.FC_AUTH.email() : '';
-  if (cached && cached.items && cached.meta && (!window.FC_AUTH || (who && cached.email && cached.email.toLowerCase() === who.toLowerCase()))) { S = cached; onceFix(S); lastGood = JSON.stringify(cached); renderAll(); chip(); }
+  if (cached && cached.items && cached.meta && (!window.FC_AUTH || (who && cached.email && cached.email.toLowerCase() === who.toLowerCase()))) { S = cached; onceFix(S); uncFix(S); lastGood = JSON.stringify(cached); renderAll(); chip(); }
   enqueue({ type: 'load' });
   (function () {   // 구글 권한 허용하고 돌아온 직후면 서버 업데이트 이어서
     var p = window.FC_AUTH && window.FC_AUTH.resumeUpdate && window.FC_AUTH.resumeUpdate();
