@@ -3057,6 +3057,195 @@ t('spot-pay-overdue', async () => {
   await h.close();
 });
 
+/* ---------- 미확정 (첫 결제 전이라 금액·결제일이 아직 확실하지 않음): 메모 칸 맨 앞 태그 + 점선 밑줄 + 확정 ---------- */
+const UNC_MEMO = 21, UNC_AMT = 8;
+const uncSeed = (memos, extra) => Object.assign({}, LIFE, extra || {}, { afterSeed: (g, me) => {
+  require('./seedlife')(g, me);
+  Object.keys(memos).forEach((n) => { const v = {}; v[UNC_MEMO] = memos[n]; const r = g.call(me, 'api_save', [n, v]); if (!r.name) throw new Error('seed ' + n + ' ' + JSON.stringify(r)); });
+} });
+const uncLook = (p, name, day) => p.evaluate(([n, d]) => {
+  const hr = document.querySelector('#home .row[data-name="' + n + '"]');
+  const cell = d && document.querySelector('.cd[data-day="' + d + '"] .a');
+  const lr = document.querySelector('#list .row.tr[data-name="' + n + '"]');
+  return { homeAm: !!hr && hr.querySelector('.am').classList.contains('unc'), homeSt: !!hr && !!hr.querySelector('.st.unc'),
+    cal: !!cell && cell.classList.contains('unc'), hero: !!document.querySelector('#sumline .num.unc'),
+    listAv: !!lr && !!lr.querySelector('.av.unc'), listDv: !!lr && !!lr.querySelector('.dv.unc') };
+}, [name, day]);
+
+t('uncertain-form', async () => {
+  const h = await H.open(LIFE); const p = h.page;
+  await sleep(p, 1200);
+  await p.click('#home .row[data-name="월세"] .rb'); await h.idle(400);
+  ok(!(await p.$('#dUnc')), '처음엔 항목 창에 "확정하기" 없음');
+  await p.click('#dEdit'); await sleep(p, 500);
+  const g0 = await p.evaluate(() => {
+    const r = (e) => e && e.getBoundingClientRect();
+    const a = document.getElementById('uqA'), d = document.getElementById('uqD'), al = a && a.parentNode.querySelector('label'), dl = document.getElementById('dayLbl');
+    const seg = document.querySelector('[data-auto]'), segL = seg && seg.parentNode.querySelector('label');
+    const plain = [...document.querySelectorAll('#sheetBody .fld > label')].find((x) => x.textContent === '얼마나 자주');
+    const hit = (x, y) => { const b = r(x), c = r(y); return !(b.right <= c.left || c.right <= b.left || b.bottom <= c.top || c.bottom <= b.top); };
+    return { a: !!a && a.getAttribute('aria-pressed'), d: !!d && d.getAttribute('aria-pressed'), aTxt: a && a.textContent, aH: a && Math.round(r(a).height), dH: d && Math.round(r(d).height),
+      aRow: !!a && Math.abs((r(a).top + r(a).bottom) / 2 - (r(al).top + r(al).bottom) / 2) < 4, dRow: !!d && Math.abs((r(d).top + r(d).bottom) / 2 - (r(dl).top + r(dl).bottom) / 2) < 4,
+      dVsAuto: !!d && !!segL && !hit(d, segL) && !hit(d, seg) && r(segL).left - r(d).right >= 8,
+      rowH: Math.round(r(a.parentNode).height), plainH: plain ? Math.round(r(plain).height + parseFloat(getComputedStyle(plain).marginBottom)) : -1 };
+  });
+  ok(g0.a === 'false' && g0.d === 'false' && g0.aTxt === '미확정', '수정 창 "금액"·"결제일" 이름 옆에 꺼진 "미확정" ' + JSON.stringify(g0));
+  ok(g0.aRow && g0.dRow && g0.aH >= 44 && g0.dH >= 44, '이름 줄 안, 누르는 자리 44px 이상');
+  ok(g0.dVsAuto, '결제일 "미확정"이 옆 "내는 방법"과 안 겹치고 8px 넘게 떨어짐');
+  ok(Math.abs(g0.rowH - g0.plainH) <= 1, '이름 줄 높이는 다른 칸 이름과 같음 (창이 안 늘어남) ' + g0.rowH + ' vs ' + g0.plainH);
+  await p.click('#uqA'); await sleep(p, 150);
+  ok((await p.getAttribute('#uqA', 'aria-pressed')) === 'true', '누르면 켜짐');
+  await p.click('#saveBtn'); await h.idle(1000);
+  let it = srvItem(h, '월세');
+  ok(it.memo === '[금액 미확정] 계약 만료 2027-08-24', '메모 맨 앞에 태그, 원래 메모는 그대로: ' + JSON.stringify(it.memo));
+  ok(/월세 저장했어요/.test(await h.toast()), '저장 알림 + 되돌리기');
+  let lk = await uncLook(p, '월세', '2026-11-25');
+  ok(lk.homeAm && !lk.homeSt && lk.cal && lk.hero, '첫 화면: 금액·달력 25일·더 낼 돈에 점선, 날짜엔 없음 ' + JSON.stringify(lk));
+  // 다시 열면: 켜진 채, 메모 칸엔 태그 없이
+  await p.click('#home .row[data-name="월세"] .rb'); await h.idle(400);
+  const sh = await p.evaluate(() => ({ btn: !!document.getElementById('dUnc'), num: document.querySelector('.dnum').classList.contains('unc'), memo: [...document.querySelectorAll('#sheetBody .kv')].map((k) => k.textContent).find((x) => /^메모/.test(x)) }));
+  ok(sh.btn && sh.num && sh.memo === '메모계약 만료 2027-08-24', '항목 창: 금액 점선 + "확정하기", 메모엔 태그 안 보임 ' + JSON.stringify(sh));
+  await p.click('#dEdit'); await sleep(p, 500);
+  await p.click('#moreBtn'); await sleep(p, 250);
+  const mt = await p.evaluate(() => ({ a: document.getElementById('uqA').getAttribute('aria-pressed'), memo: document.querySelector('#sheetBody textarea').value }));
+  ok(mt.a === 'true' && mt.memo === '계약 만료 2027-08-24', '수정 창: "미확정" 켜진 채, 메모 칸엔 태그 없음 ' + JSON.stringify(mt));
+  await p.fill('#sheetBody textarea', '계약 만료 2027-08-24, 관리실 02-123-4567'); await p.click('#uqD'); await sleep(p, 100);
+  await p.click('#saveBtn'); await h.idle(1000);
+  it = srvItem(h, '월세');
+  ok(it.memo === '[금액·날짜 미확정] 계약 만료 2027-08-24, 관리실 02-123-4567', '메모를 고쳐도 태그 유지, 둘 다 켜면 "금액·날짜": ' + JSON.stringify(it.memo));
+  lk = await uncLook(p, '월세', '2026-11-25');
+  ok(lk.homeAm && lk.homeSt, '날짜도 켜면 첫 화면 날짜 글자에도 점선');
+  // 수정 창 임시 저장: 단추 상태도 남음
+  await p.click('#home .row[data-name="월세"] .rb'); await h.idle(400);
+  await p.click('#dEdit'); await sleep(p, 500);
+  await p.click('#uqA'); await sleep(p, 400);
+  await p.click('#sheetClose'); await sleep(p, 500);
+  await p.click('#home .row[data-name="월세"] .rb'); await h.idle(400);
+  await p.click('#dEdit'); await sleep(p, 600);
+  const dr = await p.evaluate(() => ({ a: document.getElementById('uqA').getAttribute('aria-pressed'), d: document.getElementById('uqD').getAttribute('aria-pressed'), toast: document.getElementById('toastTxt').textContent }));
+  ok(dr.a === 'false' && dr.d === 'true' && /쓰던 내용/.test(dr.toast), '닫았다 다시 열면 쓰던 "미확정" 상태를 불러옴 ' + JSON.stringify(dr));
+  await p.evaluate(() => history.back()); await sleep(p, 400);
+  // 목록: 금액·결제일 칸 점선, 칸 눌러 금액만 고쳐도 태그 그대로
+  await p.click('.tabbar [data-tab="list"]'); await sleep(p, 500);
+  lk = await uncLook(p, '월세');
+  const cnt = await p.evaluate(() => !!document.querySelector('#countTxt b.unc'));
+  ok(lk.listAv && lk.listDv && cnt, '목록: 금액·결제일 칸과 한 달 평균에 점선 ' + JSON.stringify(lk));
+  await p.click('#editMode'); await sleep(p, 250);
+  await p.click('#list .row.tr[data-name="월세"] .tc.amc'); await sleep(p, 250);
+  await p.fill('#list input.ci', '655,000'); await p.press('#list input.ci', 'Enter'); await h.idle(1000);
+  it = srvItem(h, '월세');
+  ok(it.amount === 655000 && /^\[금액·날짜 미확정\] /.test(it.memo), '목록 칸에서 금액만 고쳐도 태그 그대로 ' + JSON.stringify([it.amount, it.memo]));
+  await p.click('#editMode'); await sleep(p, 250);
+  await p.click('#list .row.tr[data-name="월세"] .tc.nmc'); await sleep(p, 300);
+  const tp = await p.evaluate(() => document.querySelector('#list .row.tr.open .tp').innerText);
+  ok(!/미확정\]/.test(tp) && /관리실/.test(tp), '펼친 줄 메모에도 태그 안 보임');
+  // 새 항목도 처음부터 켤 수 있음
+  await p.click('#addBtn'); await sleep(p, 400);
+  await p.click('.cgrid [data-cat="구독"]'); await sleep(p, 450);
+  await p.fill('#f3', '디즈니플러스'); await p.click('#f8'); await p.keyboard.type('9900');
+  await p.click('#uqA'); await p.click('#dayBtn'); await sleep(p, 300); await p.click('#dayp [data-d="9"]'); await sleep(p, 200);
+  await p.click('#saveBtn'); await h.idle(1000);
+  it = srvItem(h, '디즈니플러스');
+  ok(it && it.memo === '[금액 미확정]' && it.amount === 9900, '새 항목: 메모가 비어 있으면 태그만 ' + JSON.stringify(it && it.memo));
+  ok(!realErrors(h).length, '화면 오류 없음 ' + JSON.stringify(h.errors));
+  await h.close();
+});
+
+t('uncertain-confirm', async () => {
+  const h = await H.open(uncSeed({ '정수기 렌탈': '[금액·날짜 미확정]', '헬스장': '[금액 미확정]', '쿠팡 와우 멤버십': '[날짜 미확정]', '월세': '[날짜 미확정] 계약 만료 2027-08-24' })); const p = h.page;
+  await sleep(p, 1200);
+  // 1) 미확정 결제를 냈다고 체크 → 확정 창 (알림은 창을 그냥 닫을 때)
+  await p.click('#home .row[data-name="정수기 렌탈"] .chk'); await sleep(p, 600);
+  let cf = await p.evaluate(() => ({ on: document.getElementById('sheet').classList.contains('on'), title: document.getElementById('sheetTitle').textContent, amt: (document.getElementById('uqAmt') || {}).value,
+    day: !!document.getElementById('uqDay'), tip: (document.querySelector('#sheetBody .tip') || {}).textContent, toast: document.getElementById('toast').classList.contains('on') }));
+  ok(cf.on && cf.title === '정수기 렌탈 확정' && cf.amt === '29,900' && cf.day && /냈다고 체크했어요/.test(cf.tip) && !cf.toast, '냈어요 → 확정 창(실제 금액 채워 둠 + 결제일 바꾸기) ' + JSON.stringify(cf));
+  ok(srvItem(h, '정수기 렌탈').checked === true || (await h.idle(800), srvItem(h, '정수기 렌탈').checked === true), '체크는 그대로 저장됨');
+  await p.goBack(); await sleep(p, 500);
+  let tt = await h.toast();
+  ok(!(await sheetOn(p)) && /정수기 렌탈 냈다고 체크했어요/.test(tt), '뒤로 가기 → 창만 닫히고 그때 평소 체크 알림 + 되돌리기: ' + JSON.stringify(tt));
+  ok(/^\[금액·날짜 미확정\]/.test(srvItem(h, '정수기 렌탈').memo), '그냥 닫으면 미확정 그대로');
+  await p.click('#toastBtn'); await h.idle(1000);
+  ok(srvItem(h, '정수기 렌탈').checked === false, '알림의 되돌리기 → 체크 풀림');
+  await p.click('#home .row[data-name="정수기 렌탈"] .chk'); await sleep(p, 600);
+  await p.click('#uqLater'); await sleep(p, 400);
+  tt = await h.toast();
+  ok(!(await sheetOn(p)) && /냈다고 체크했어요/.test(tt), '"아직 몰라요"도 같음');
+  // 2) 항목 창 '확정하기' → 확정 → 항목 창으로, 점선 사라짐, 되돌리기로 원래대로
+  await p.click('.cd[data-day="2026-11-20"]'); await sleep(p, 400);
+  await p.click('#home .row[data-name="정수기 렌탈"] .rb'); await h.idle(400);
+  await p.click('#dUnc'); await sleep(p, 450);
+  ok(!(await p.evaluate(() => document.getElementById('sheetBack').hidden)), '항목 창에서 열면 ← 단추(뒤로 가면 항목 창)');
+  await p.fill('#uqAmt', '31000'); await sleep(p, 50);
+  ok((await p.inputValue('#uqAmt')) === '31,000', '금액 입력은 쉼표가 붙음');
+  await p.click('#uqOk'); await h.idle(1200);
+  const back1 = await p.evaluate(() => ({ mode: document.getElementById('sheetTitle').textContent, btn: !!document.getElementById('dUnc'), unc: !!document.querySelector('#sheetBody .unc'), num: document.querySelector('.dnum').textContent }));
+  ok(back1.mode === '정수기 렌탈' && !back1.btn && !back1.unc && back1.num === '31,000원', '확정하면 항목 창으로, 점선·확정하기 없어지고 금액 31,000원 ' + JSON.stringify(back1));
+  let it = srvItem(h, '정수기 렌탈');
+  ok(it.memo === '' && it.amount === 31000, '서버: 태그 지우고 금액도 같이 저장 ' + JSON.stringify([it.memo, it.amount]));
+  tt = await h.toast();
+  ok(/정수기 렌탈 확정했어요 · 31,000원/.test(tt), '알림 "확정했어요 · 31,000원" + 되돌리기: ' + JSON.stringify(tt));
+  await p.click('#toastBtn'); await h.idle(1200);
+  it = srvItem(h, '정수기 렌탈');
+  ok(it.memo === '[금액·날짜 미확정]' && it.amount === 29900, '되돌리기 → 태그·금액 둘 다 원래대로 ' + JSON.stringify([it.memo, it.amount]));
+  await p.evaluate(() => history.back()); await sleep(p, 400);
+  await p.click('#selClear'); await sleep(p, 300);
+  // 3) '모두 냈어요'는 안 물어봄
+  await p.click('#payAll'); await sleep(p, 600);
+  ok(!(await sheetOn(p)) && /건 냈다고 체크했어요/.test(await h.toast()), '"모두 냈어요"는 확정 창 없이 평소대로');
+  await h.idle(1000);
+  ok(/^\[금액 미확정\]/.test(srvItem(h, '헬스장').memo), '모두 냈어요로 체크한 미확정 항목은 표시 그대로');
+  // 4) 날짜만 미확정: 금액 칸 없이 결제일 '바꾸기' → 수정 창(미확정 꺼 둠) + 날짜 고르기
+  await p.click('#home .row[data-name="월세"] .rb'); await h.idle(400);
+  const ds = await p.evaluate(() => ({ num: document.querySelector('.dnum').classList.contains('unc'), meta: !!document.querySelector('.dmeta .unc'), kv: !!document.querySelector('#sheetBody .kv .unc') }));
+  ok(!ds.num && ds.meta && ds.kv, '날짜만 미확정: 금액엔 점선 없고 날짜 글자·결제일 줄에만 ' + JSON.stringify(ds));
+  await p.click('#dUnc'); await sleep(p, 450);
+  ok(!(await p.$('#uqAmt')) && !!(await p.$('#uqDay')), '확정 창에 금액 칸 없이 결제일 줄만');
+  await p.click('#uqDay'); await sleep(p, 600);
+  const ed = await p.evaluate(() => ({ title: document.getElementById('sheetTitle').textContent, d: document.getElementById('uqD').getAttribute('aria-pressed'), picker: document.getElementById('dayp') && document.getElementById('dayp').classList.contains('on') }));
+  ok(ed.title === '월세 수정' && ed.d === 'false' && ed.picker, '"바꾸기" → 수정 창, 결제일 미확정은 꺼 두고 날짜판이 바로 열림 ' + JSON.stringify(ed));
+  await p.click('#dayp [data-d="26"]'); await sleep(p, 250);
+  await p.click('#saveBtn'); await h.idle(1000);
+  it = srvItem(h, '월세');
+  ok(it.day === 26 && it.memo === '계약 만료 2027-08-24', '저장하면 결제일 26일, 태그만 빠지고 메모는 그대로 ' + JSON.stringify([it.day, it.memo]));
+  ok(!realErrors(h).length, '화면 오류 없음 ' + JSON.stringify(h.errors));
+  await h.close();
+});
+
+t('uncertain-320', async () => {
+  const h = await H.open(Object.assign(uncSeed({ '청년 적금': '[금액 미확정]', '월세': '[금액·날짜 미확정]', '자동차보험': '[날짜 미확정]' }), { viewport: SMALL })); const p = h.page;
+  await sleep(p, 1200);
+  h.gas.call(h.email, 'api_save', ['청년 적금', { [UNC_AMT]: '123456789' }]);
+  await p.reload(); await h.idle(1500);
+  // 항목 창: 형광펜 칸이 있어도 버튼 줄 그대로, 9자리 금액과 '확정하기'가 안 겹침, 창이 화면을 안 넘침
+  await p.click('#home .row[data-name="월세"] .rb'); await h.idle(400);
+  await p.click('#dHl'); await sleep(p, 300);
+  const m1 = await p.evaluate(() => { const r = (e) => e.getBoundingClientRect(), s = r(document.getElementById('sheet'));
+    return { top: Math.round(s.top), b3: document.querySelectorAll('#sheetBody .btns .btn').length, btnTop: Math.round(r(document.getElementById('dUnc')).top), numTop: Math.round(r(document.querySelector('.dnum')).top), h: Math.round(r(document.querySelector('.dtop')).height) }; });
+  ok(m1.top >= 0 && m1.b3 === 3 && m1.h <= 36, '320: 형광펜까지 버튼 3개 + 확정하기, 금액 줄 높이 그대로 ' + JSON.stringify(m1));
+  await p.evaluate(() => history.back()); await sleep(p, 400);
+  await p.click('.cd[data-day="2026-11-01"]'); await sleep(p, 300);
+  await p.click('#home .row[data-name="청년 적금"] .rb'); await h.idle(400);
+  const m2 = await p.evaluate(() => { const a = document.querySelector('.dtop .dnum').getBoundingClientRect(), b = document.getElementById('dUnc').getBoundingClientRect(); return { gap: Math.round(b.left - a.right), inView: b.right <= innerWidth - 16 }; });
+  ok(m2.gap >= 8 && m2.inView, '320: 123,456,789원과 "확정하기"가 안 겹침 ' + JSON.stringify(m2));
+  await p.evaluate(() => history.back()); await sleep(p, 400);
+  // 수정 창: 320×640에서 저장 단추까지 한 화면, '미확정' 둘 다 이름 줄 안
+  await p.click('#selClear'); await sleep(p, 300);
+  await p.click('#home .row[data-name="월세"] .rb'); await h.idle(400);
+  await p.click('#dEdit'); await sleep(p, 500);
+  const f = await p.evaluate(() => { const r = (e) => e.getBoundingClientRect(), b = document.getElementById('sheetBody');
+    return { fits: b.scrollHeight <= b.clientHeight + 1, save: r(document.getElementById('saveBtn')).bottom <= innerHeight, a: document.getElementById('uqA').getAttribute('aria-pressed'), d: document.getElementById('uqD').getAttribute('aria-pressed'),
+      gap: Math.round(r(document.querySelector('[data-auto]').parentNode.querySelector('label')).left - r(document.getElementById('uqD')).right) }; });
+  ok(f.fits && f.save && f.a === 'true' && f.d === 'true' && f.gap >= 8, '320 수정 창: 스크롤 없이 한 화면, 켜진 "미확정" 둘, 내는 방법과 떨어짐 ' + JSON.stringify(f));
+  await p.evaluate(() => history.back()); await sleep(p, 400);
+  // 목록: 점선 글자가 칸을 안 넘침
+  await p.click('.tabbar [data-tab="list"]'); await sleep(p, 500);
+  const l = await p.evaluate(() => { const r = document.querySelector('#list .row.tr[data-name="자동차보험"]'), dv = r.querySelector('.dv.unc'), c = r.querySelector('.tc.dyc');
+    return { dv: !!dv, inside: !!dv && dv.getBoundingClientRect().right <= c.getBoundingClientRect().right + 1 }; });
+  ok(l.dv && l.inside, '320 목록: 자동차보험 "3월 20일" 점선이 칸 안 ' + JSON.stringify(l));
+  ok(!realErrors(h).length, '화면 오류 없음 ' + JSON.stringify(h.errors));
+  await h.close();
+});
+
 (async () => {
   const only = process.argv.slice(2);
   const t0 = Date.now();
