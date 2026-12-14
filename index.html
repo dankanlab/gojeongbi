@@ -35,7 +35,7 @@ try { var fcTone = localStorage.getItem('fc_tone'); if (fcTone === 'blue' || fcT
   --tone-navy: #1c2b6e; --tone-blue: #1f63f0; --tone-violet: #6a3de8;
   --toast-act: #b3c0ff;   /* 알림 띠(밝은·다크 모두 어두운 바탕) 안의 버튼 글자: 강조색의 밝은 값 */
   --hl: #ffe45c; --hl-soft: #fff7cf; --hl-ic: #4a3800;   /* 형광펜(신경 쓸 결제 임시 강조). 노란색은 이것만 씀 */
-  --rt: #0d9488; --rt-text: #0f766e; --on-rt: #ffffff;   /* 주기 할 일(결제 달력 날짜 테두리, 할 일 동그라미). 청록은 이것만 씀 */
+  --rt: #e8590c; --rt-soft: #ffdcc2; --on-rt: #ffffff; --rt-w: 2px;   /* 반복 일정(결제 달력 날짜 동그라미, 할 일 동그라미). 결제(남색·빨강·초록)와 확 구분되는 진한 주황, 이것만 씀 */
   --bar: rgba(255,255,255,.94); --backdrop: rgba(0,0,0,.42); --shadow: none; --fab: 0 4px 14px rgba(28,43,110,.32);
   --r-card: 20px; --r-ctl: 14px;
   /* 분류 9가지 색 (아이콘 바탕) */
@@ -56,7 +56,7 @@ try { var fcTone = localStorage.getItem('fc_tone'); if (fcTone === 'blue' || fcT
     --tone-navy: #93a5ff; --tone-blue: #5c96ff; --tone-violet: #a78bfa;
     --bar: rgba(22,22,26,.94); --backdrop: rgba(0,0,0,.6); --fab: 0 4px 14px rgba(0,0,0,.4);
     --hl: rgba(255,214,10,.42); --hl-soft: rgba(255,214,10,.13); --hl-ic: #ffe27a;
-    --rt: #2dd4bf; --rt-text: #5eead4; --on-rt: #042f2b;
+    --rt: #ff8a4c; --rt-soft: rgba(255,138,76,.2); --on-rt: #2b1000;
     --c-home: #4f8ff7; --c-util: #f5ab1f; --c-tel: #ee6fa9; --c-sub: #9a70f8; --c-ins: #1fc0b0; --c-loan: #6b7be6; --c-save: #66c23c; --c-edu: #f4776e; --c-etc: #7f8894;
   }
   :root[data-tone="blue"] { --accent: #5c96ff; --accent-ink: #04122e; --accent-text: #8db6ff; --sel: #172a4a; --fab: 0 4px 14px rgba(0,0,0,.4); }
@@ -415,7 +415,7 @@ body:not(.on-my) .tab { padding-bottom: calc(146px + env(safe-area-inset-bottom)
 .tip { font-size: 13px; color: var(--muted); padding: 2px 0 12px; line-height: 1.5; }
 .tip.err { color: var(--red-text); font-weight: 600; }
 .tip.foot { text-align: center; font-size: 12px; padding: 4px 0 0; }
-/* 주기 할 일 탭 (이발 5주마다처럼 '마지막으로 한 날 + 간격'). 결제와 섞이지 않게 탭을 따로 둠 */
+/* 반복 일정 탭 (이발 5주마다처럼 '마지막으로 한 날 + 간격'). 결제와 섞이지 않게 탭을 따로 둠 */
 .tabbar button span { white-space: nowrap; }
 body.on-todo #sync, body.on-todo .top .edt { display: none !important; }
 .bar2 b.over { color: var(--red-text); }
@@ -428,14 +428,15 @@ body.on-todo #sync, body.on-todo .top .edt { display: none !important; }
 .rt-a.soon { color: var(--accent-text); }
 .rt-a.today { padding: 0 8px; border-radius: 11px; background: var(--accent); color: var(--accent-ink); font-size: 13px; line-height: 21px; }
 .rt-a.none { font-size: 13px; font-weight: 500; color: var(--muted); }
-/* 할 일 동그라미는 청록(결제 동그라미는 회색 테두리·초록 채움). 결제 달력의 청록 테두리와 같은 색 */
+/* 할 일 동그라미는 주황(결제 동그라미는 회색 테두리·초록 채움). 결제 달력의 주황 동그라미와 같은 색 */
 .rt-row .chk i { border-color: var(--rt); }
 .rt-row.checked .chk i { background: var(--rt); border-color: var(--rt); color: var(--on-rt); }
-/* 결제 달력: 주기 할 일의 다음 할 날은 날짜 숫자에 청록 테두리 (금액 줄과 안 겹치게 숫자 동그라미 안쪽에만).
-   오늘(채운 동그라미)·형광펜(노란 네모)은 그 안쪽에 청록 테두리 + 얇은 바탕색 틈 */
-.cd.rt .n { box-shadow: inset 0 0 0 2px var(--rt); }
-.cd.rt.today .n { box-shadow: inset 0 0 0 2px var(--rt), inset 0 0 0 3.5px var(--card); }
-.cd.rt.hl.today .n { box-shadow: 0 0 0 3px var(--hl), inset 0 0 0 2px var(--rt), inset 0 0 0 3.5px var(--card); }
+/* 결제 달력: 반복 일정의 다음 할 날은 날짜 숫자에 주황 테두리 + 옅은 주황 바탕 (금액 줄과 안 겹치게 숫자 동그라미 안쪽에만).
+   오늘(채운 동그라미)·형광펜(노란 네모)은 바탕은 그대로 두고 안쪽에 주황 테두리 + 얇은 바탕색 틈 */
+.cd.rt .n { box-shadow: inset 0 0 0 var(--rt-w) var(--rt); }
+.cd.rt:not(.today):not(.hl) .n { background: var(--rt-soft); }
+.cd.rt.today .n { box-shadow: inset 0 0 0 var(--rt-w) var(--rt), inset 0 0 0 calc(var(--rt-w) + 1.5px) var(--card); }
+.cd.rt.hl.today .n { box-shadow: 0 0 0 3px var(--hl), inset 0 0 0 var(--rt-w) var(--rt), inset 0 0 0 calc(var(--rt-w) + 1.5px) var(--card); }
 .sec h3 .rtdot { display: inline-block; width: 7px; height: 7px; margin: 0 6px 1px 0; border-radius: 50%; background: var(--rt); vertical-align: middle; }
 .rt-empty { padding: 20px; }
 .rt-empty h3 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -.03em; word-break: keep-all; }
@@ -766,7 +767,7 @@ body.setup-on .tabbar, body.setup-on #sync, body.setup-on #calNav { display: non
 .newr .din { text-align: center; font-weight: 600; }
 .newr input:focus { background: var(--sel); }
 </style>
-<script>window.FC_CONFIG = {"clientId": "834578695151-gafmlsms6nje66428kmftb45q2pvcpno.apps.googleusercontent.com", "otherId": "AKfycbxHWUwFcdH0w-i-sOxJqR06jpWZ53kKngbFFhpd3pIi5Q4Me02Mslou-IWAJm6qmHtknQ", "otherScript": "1xbaEsaj6b-3q5zkbZ4gBdHzNpynpr5VQZeY42iSwM4Ej_WlEwg4rmS3q", "serverVer": 14, "contact": "dankanlab@gmail.com", "build": 49, "slim": true, "verified": false};</script>
+<script>window.FC_CONFIG = {"clientId": "834578695151-gafmlsms6nje66428kmftb45q2pvcpno.apps.googleusercontent.com", "otherId": "AKfycbxHWUwFcdH0w-i-sOxJqR06jpWZ53kKngbFFhpd3pIi5Q4Me02Mslou-IWAJm6qmHtknQ", "otherScript": "1xbaEsaj6b-3q5zkbZ4gBdHzNpynpr5VQZeY42iSwM4Ej_WlEwg4rmS3q", "serverVer": 14, "contact": "dankanlab@gmail.com", "build": 50, "slim": true, "verified": false};</script>
 <script>
 /* 설치용 앱: 구글 로그인(계정 고르기) + 고른 계정으로 Apps Script 함수 실행.
  * 앱 화면은 google.script.run 으로 서버를 부르는데, 여기서 그걸 'Apps Script API(scripts.run)' 호출로 바꿔 끼움.
@@ -1094,7 +1095,7 @@ body.setup-on .tabbar, body.setup-on #sync, body.setup-on #calNav { display: non
     });
   }
   /** 계정을 바꾸거나 로그아웃하면 이 기기에 남은 그 계정 화면·쓰던 내용을 지움.
-   *  주기 할 일(fc_rt:이메일)은 이 기기에만 있는 자료라 지우지 않음 (그 계정으로 다시 들어와야만 보임) */
+   *  반복 일정(fc_rt:이메일)은 이 기기에만 있는 자료라 지우지 않음 (그 계정으로 다시 들어와야만 보임) */
   function forget() {
     try {
       Object.keys(localStorage).forEach(function (k) { if (k === 'fc_state' || k === 'fc_admin' || k === 'fc_hl' || k.indexOf('fc_draft') === 0) localStorage.removeItem(k); });
@@ -1251,7 +1252,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
 <nav class="tabbar"><div class="tabbar-in">
   <button type="button" data-tab="cal" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>결제 달력</span></button>
   <button type="button" data-tab="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2" fill="currentColor"/><circle cx="4.5" cy="12" r="1.2" fill="currentColor"/><circle cx="4.5" cy="18" r="1.2" fill="currentColor"/></svg><span>고정비 목록</span></button>
-  <button type="button" data-tab="todo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 12a8.5 8.5 0 1 1-8.5-8.5c2.4 0 4.6 1 6.3 2.6L20.5 8"/><path d="M20.5 3.5V8H16"/><path d="m8.6 12.3 2.4 2.4 4.4-4.6"/></svg><span>주기 할 일</span><i class="bdg" id="todoBdg" hidden></i></button>
+  <button type="button" data-tab="todo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 12a8.5 8.5 0 1 1-8.5-8.5c2.4 0 4.6 1 6.3 2.6L20.5 8"/><path d="M20.5 3.5V8H16"/><path d="m8.6 12.3 2.4 2.4 4.4-4.6"/></svg><span>반복 일정</span><i class="bdg" id="todoBdg" hidden></i></button>
   <button type="button" data-tab="my"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1.2-3.6 4-5.5 7.5-5.5s6.3 1.9 7.5 5.5"/></svg><span>마이</span><i class="bdg" id="myBdg" hidden></i></button>
 </div></nav>
 <button type="button" class="fab" id="addBtn" aria-label="새 항목 추가"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -2176,7 +2177,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
     occ.forEach(function (o) { (byDay[o.due] = byDay[o.due] || []).push(o); });
 
     var hol = (S && S.holidays) || {};
-    var rtBy = rtByDay();   // 주기 할 일(이 기기에만 있는 자료): 다음 할 날 숫자에 청록 테두리
+    var rtBy = rtByDay();   // 반복 일정(이 기기에만 있는 자료): 다음 할 날 숫자에 주황 동그라미
     setTitle();
     var h = '<div class="cg">';
     for (var w = 0; w < 7; w++) h += '<div class="wd' + (w === 0 ? ' sun' : w === 6 ? ' sat' : '') + '">' + WD.charAt(w) + '</div>';
@@ -2232,9 +2233,9 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
       lh = secHtml(sp.m + '월 ' + sp.d + '일 ' + wd(view.sel) + '요일', joinDot([hol[view.sel] ? esc(hol[view.sel]) : '', day.length ? day.length + '건' : '결제 없음', day.length ? won(sumOf(day)) : '']),
         '<button class="act" type="button" id="selClear">전체 보기</button>') + grpHtml(day.map(occRow), '', DAYADD_HTML);
       var rtd = (rtBy[view.sel] || []).slice().sort(function (a, b) { return a.name.localeCompare(b.name, 'ko'); });
-      if (rtd.length) lh += '<div class="sec"><h3><i class="rtdot"></i>주기 할 일</h3><span class="c">' + rtd.length + '개</span></div><div class="grp rt-day">' +
+      if (rtd.length) lh += '<div class="sec"><h3><i class="rtdot"></i>반복 일정</h3><span class="c">' + rtd.length + '개</span></div><div class="grp rt-day">' +
         rtd.map(function (it) { var nx = rtNext(it); return rtRowHtml({ it: it, nx: nx, dd: rtDdOf(nx) }); }).join('') + '</div>';
-      if (tab === 'cal') rtFlash = null;   // 반짝임은 한 번만 (주기 할 일 탭에서 또 반짝이지 않게)
+      if (tab === 'cal') rtFlash = null;   // 반짝임은 한 번만 (반복 일정 탭에서 또 반짝이지 않게)
     } else if (view.off === 0) {
       // 이번 달: 지난 결제(지났는데 안 낸 것) / 다가오는 결제 / 결제 완료(낸 것, 한 줄로 접어 둠)
       var rem = reminders(), pm = prevMonth();
@@ -2286,7 +2287,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
   /** 위 막대 제목: 달력 탭이면 보고 있는 달(+ 달 넘기기 단추 상태), 목록 탭이면 '고정비 목록' */
   function setTitle() {
     var t = $('title');
-    if (tab !== 'cal') { if (t._html !== 'T' + tab) { t.textContent = tab === 'my' ? '마이' : tab === 'todo' ? '주기 할 일' : '고정비 목록'; t._html = 'T' + tab; } return; }
+    if (tab !== 'cal') { if (t._html !== 'T' + tab) { t.textContent = tab === 'my' ? '마이' : tab === 'todo' ? '반복 일정' : '고정비 목록'; t._html = 'T' + tab; } return; }
     var vm = viewYM(), th = vm.m + '월<small>' + vm.y + '</small>';
     if (t._html !== th) { t.innerHTML = th; t._html = th; }
     $('calToday').classList.toggle('away', !!view.off);
@@ -4653,7 +4654,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
   function canWipe() { return !!(window.FC_AUTH && S && S.virtual && (Number(S.ver) || 0) >= 9); }
   function openWipe(back) {
     var evOn = true, armedAt = 0, o = null;
-    var h = '<div class="tip" style="padding-top:0;word-break:keep-all">서버에 저장된 내 고정비 목록, 결제 수단, 납부 기록, 설정이 모두 지워지고, 매일 새벽 캘린더 자동 맞추기도 멈춰요.' + (rtList().length ? ' 이 폰에 적어 둔 주기 할 일도 지워요.' : '') + ' <b style="color:var(--red)">되돌릴 수 없어요.</b></div>' +
+    var h = '<div class="tip" style="padding-top:0;word-break:keep-all">서버에 저장된 내 고정비 목록, 결제 수단, 납부 기록, 설정이 모두 지워지고, 매일 새벽 캘린더 자동 맞추기도 멈춰요.' + (rtList().length ? ' 이 폰에 적어 둔 반복 일정도 지워요.' : '') + ' <b style="color:var(--red)">되돌릴 수 없어요.</b></div>' +
       '<div class="grp"><button class="li" type="button" id="wEv"><span>캘린더 일정도 지우기</span><span class="switch on"></span></button></div>' +
       '<div class="tip" style="word-break:keep-all">이 앱이 구글 캘린더에 만든 일정만 지워요. 일정이 많으면 1~2분 걸려요. 끄면 일정은 캘린더에 그대로 남아요.</div>' +
       '<div class="ferr" id="wErr"></div>' +
@@ -4682,7 +4683,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
       say(o.gone ? '지우는 중… 일정 ' + o.gone + '개 지움' : '지우는 중…');
       call('api_wipe', o).then(function (r) {
         r = r || {};
-        if (r.wiped) { try { localStorage.removeItem(RT_KEY + rtMe()); } catch (e0) {} window.FC_AUTH.logout(true); return; }   // 이 기기에 남은 것(주기 할 일 포함)도 지우고 로그인 화면으로
+        if (r.wiped) { try { localStorage.removeItem(RT_KEY + rtMe()); } catch (e0) {} window.FC_AUTH.logout(true); return; }   // 이 기기에 남은 것(반복 일정 포함)도 지우고 로그인 화면으로
         if (r.gone) o.gone = r.gone;
         if (r.more && (o.n = (o.n || 0) + 1) < 300) { o.at = r.at; step(0); return; }
         if (r.busy && tries < 5) { setTimeout(function () { step(tries + 1); }, 2000); return; }
@@ -4759,7 +4760,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
     var data = dumpData();
     data.kind = 'fc-export'; data.v = 1; data.app = '고정비 달력'; data.at = new Date().toISOString(); data.opts = S.opts || null;
     var rtd = rtData(true), rtn = rtList().length;   // 다른 창에서 바꿨을 수도 있으니 새로 읽음
-    if (rtd && rtd.items.length) data.rt = { v: 1, items: rtd.items };   // 이 기기에만 있는 주기 할 일도 같이 (불러오면 합쳐짐)
+    if (rtd && rtd.items.length) data.rt = { v: 1, items: rtd.items };   // 이 기기에만 있는 반복 일정도 같이 (불러오면 합쳐짐)
     var d = new Date(), two = function (n) { return (n < 10 ? '0' : '') + n; };
     var fname = 'gojeongbi-list-' + d.getFullYear() + two(d.getMonth() + 1) + two(d.getDate()) + '.json';
     try {
@@ -4768,7 +4769,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
       a.href = url; a.download = fname; a.style.display = 'none';
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
-      toast('파일로 저장했어요. 항목 ' + data.items.length + '개, 결제 수단 ' + data.accounts.length + '개' + (rtn ? ', 주기 할 일 ' + rtn + '개' : '') + '\n' + fname + ' (다운로드 폴더)', { ms: 6000 });
+      toast('파일로 저장했어요. 항목 ' + data.items.length + '개, 결제 수단 ' + data.accounts.length + '개' + (rtn ? ', 반복 일정 ' + rtn + '개' : '') + '\n' + fname + ' (다운로드 폴더)', { ms: 6000 });
     } catch (e) { toast('파일로 저장 못 했어요. PC 크롬에서 다시 해 주세요.', { error: true }); }
   }
 
@@ -4807,7 +4808,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
     var h = '<div class="grp">' +
       '<div class="li"><span>항목</span><span class="r">' + n + '개</span></div>' +
       '<div class="li"><span>결제 수단</span><span class="r">' + na + '개</span></div>' +
-      (d.rt && Array.isArray(d.rt.items) && d.rt.items.length ? '<div class="li"><span>주기 할 일</span><span class="r">' + d.rt.items.length + '개 · 이 폰 것과 합침</span></div>' : '') +
+      (d.rt && Array.isArray(d.rt.items) && d.rt.items.length ? '<div class="li"><span>반복 일정</span><span class="r">' + d.rt.items.length + '개 · 이 폰 것과 합침</span></div>' : '') +
       (when ? '<div class="li"><span>저장한 때</span><span class="r">' + esc(when) + '</span></div>' : '') +
       '</div>' +
       '<div class="tip" style="word-break:keep-all">' + esc(fname || '') + '</div>' +
@@ -4843,7 +4844,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
           if (sheetMode === 'import') closeSheet();
           var notes = (r.notes || []).filter(Boolean);
           var rtm = d.rt && Array.isArray(d.rt.items) ? rtMerge(d.rt.items) : 0;
-          if (rtm) notes.push('주기 할 일 ' + rtm + '개도 이 폰에 합쳤어요.');
+          if (rtm) notes.push('반복 일정 ' + rtm + '개도 이 폰에 합쳤어요.');
           toast('파일에서 ' + (r.name || n + '개') + ' 불러왔어요.' + (notes.length ? '\n' + notes.join('\n') : ''), { ms: 6000 });
           // 결제 전날 알림·자동이체 자동 체크 설정도 파일대로
           var o = d.opts || {}, patch = {}, any = false;
@@ -4992,7 +4993,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
     };
   }
 
-  /* ================= 주기 할 일 (이발 5주마다, 보톡스 3개월마다) =================
+  /* ================= 반복 일정 (이발 5주마다, 보톡스 3개월마다. 2026-12-14 '주기 할 일'에서 이름 바꿈, 코드 이름 rt) =================
    * 결제는 날짜가 정해져 있고, 이건 '마지막으로 한 날 + 간격'이라 기준이 달라서 탭을 따로 둠. 결제 달력·목록은 안 건드리고, 챙길 게 있으면 탭에 빨간 점만.
    * 이 기기에만 저장: localStorage 'fc_rt:' + 소문자 이메일 =
    *   { v: 1, who, at, items: [{ id, name, n: 1~999, u: 'd'|'w'|'m', done: ['yyyy-MM-dd' 최신순, 12개까지], memo, made, upd }] }
@@ -5068,7 +5069,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
     var b = $('todoBdg'); if (!b) return;
     b.hidden = !rtList().some(function (it) { var dd = rtDdOf(rtNext(it)); return dd != null && dd <= 0; });
   }
-  /** 결제 달력용: 날짜별 주기 할 일. 할 일마다 다음 할 날 하나(지난 것은 그 지난 날), 방금 체크한 건 잠깐 원래 날에 */
+  /** 결제 달력용: 날짜별 반복 일정. 할 일마다 다음 할 날 하나(지난 것은 그 지난 날), 방금 체크한 건 잠깐 원래 날에 */
   function rtByDay() {
     var by = {};
     if (!S || !RT || !rtMe()) return by;
@@ -5117,7 +5118,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
       return '<div class="sec"><h3>' + title + '</h3><span class="c">' + list.length + '개</span></div><div class="grp">' + list.map(rtRowHtml).join('') + '</div>';
     };
     box.innerHTML = '<div class="bar2"><span>' + sum + '</span></div>' + sec('지났어요', over) + sec('곧 해요', soon) + sec('나중에', later) +
-      '<div class="tip foot" style="padding-top:14px">결제 달력에도 다음 할 날이 청록 동그라미로 보여요.<br>' + (items().length ? '이 폰에만 저장돼요. 폰을 바꿀 땐 마이 탭 \'내 목록 파일로 저장\'으로 옮겨요.' : '이 폰에만 저장돼요. 앱 자료를 지우거나 폰을 바꾸면 없어져요.') + '</div>';
+      '<div class="tip foot" style="padding-top:14px">결제 달력에도 다음 할 날이 주황 동그라미로 보여요.<br>' + (items().length ? '이 폰에만 저장돼요. 폰을 바꿀 땐 마이 탭 \'내 목록 파일로 저장\'으로 옮겨요.' : '이 폰에만 저장돼요. 앱 자료를 지우거나 폰을 바꾸면 없어져요.') + '</div>';
     rtFlash = null;
   }
   /** 이 날 했다고 적기 (줄 동그라미·창의 '오늘 했어요'는 오늘, '다른 날 했어요'는 고른 날). fromRow: 줄 동그라미로 누름 */
@@ -5216,7 +5217,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
       '<div class="rt-pv" id="rtPv"></div>' +
       '<div class="fld"><label for="rtMemo">메모 (선택)</label><input id="rtMemo" type="text" maxlength="60" placeholder="예: 단골 미용실" autocomplete="off" enterkeyhint="done" value="' + esc(it ? it.memo || '' : '') + '"></div>';
     var back = it ? function () { rtOpenDetail(it.id); } : null;
-    openSheet(add ? '새 할 일' : '할 일 수정', h, 'rtform', back, '<button class="btn primary" type="button" id="rtSaveBtn">' + (add ? '넣기' : '저장') + '</button>');
+    openSheet(add ? '새 반복 일정' : '반복 일정 수정', h, 'rtform', back, '<button class="btn primary" type="button" id="rtSaveBtn">' + (add ? '넣기' : '저장') + '</button>');
     var unit = function () { var b = $('rtU').querySelector('.on'); return b ? b.getAttribute('data-u') : 'w'; };
     var lastOf = function () { return add ? $('rtD').value : it.done[0] || ''; };
     var show = function () {
@@ -5304,7 +5305,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
     var nx = rtNext(x);
     undoToast(nx ? '넣었어요. 다음은 ' + fmtDateP(nx) : '넣었어요.', function () { rtRestore(snap); });
   }
-  /** '파일에서 목록 불러오기' 때: 파일 속 주기 할 일을 지금 것과 합침 (같은 id나 같은 이름이면 한 날을 합치고, 나머지는 더함). 합친 개수 */
+  /** '파일에서 목록 불러오기' 때: 파일 속 반복 일정을 지금 것과 합침 (같은 id나 같은 이름이면 한 날을 합치고, 나머지는 더함). 합친 개수 */
   function rtMerge(list) {
     var d = rtData(), cnt = 0;
     if (!d || !Array.isArray(list)) return 0;
@@ -5324,7 +5325,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
     if (cnt) { rtSave(); rtRefresh(); }
     return cnt;
   }
-  /** 할 일 줄의 동그라미(오늘 했어요/오늘 기록 지우기)·줄(자세히). 주기 할 일 탭과 결제 달력 날짜 목록이 같이 씀 */
+  /** 할 일 줄의 동그라미(오늘 했어요/오늘 기록 지우기)·줄(자세히). 반복 일정 탭과 결제 달력 날짜 목록이 같이 씀 */
   function rtRowAct(b) {
     var row = b.closest('.rt-row'); if (!row) return false;
     var id = row.getAttribute('data-id'), act = b.getAttribute('data-act');
@@ -5361,7 +5362,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
     document.body.classList.toggle('on-cal', t === 'cal');
     document.body.classList.toggle('on-my', t === 'my');
     document.body.classList.toggle('on-todo', t === 'todo');
-    $('addBtn').setAttribute('aria-label', t === 'todo' ? '새 할 일 추가' : '새 항목 추가');
+    $('addBtn').setAttribute('aria-label', t === 'todo' ? '새 반복 일정 추가' : '새 항목 추가');
     if (t === 'my') { renderMy(); checkAppUpdate(60000); }
     if (t === 'todo') { RT.d = null; rtRender(); rtBadge(); }
     setTitle();
@@ -5379,7 +5380,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
     if (act === 'ackall') { ack(reminders().map(function (r) { return r.key; })); return; }
     if (act === 'ack') { ack([b.getAttribute('data-key')]); return; }
     if (act === 'dayadd') { if (view.sel) openAddOnce(view.sel); return; }
-    if (rtRowAct(b)) return;   // 결제 달력 날짜 목록의 주기 할 일 줄
+    if (rtRowAct(b)) return;   // 결제 달력 날짜 목록의 반복 일정 줄
     var row = b.closest('.row');
     if (!row) return;
     var name = row.getAttribute('data-name');
@@ -5508,7 +5509,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
   })();
   document.querySelectorAll('.tabbar [data-tab]').forEach(function (b) { b.onclick = function () { setTab(b.getAttribute('data-tab')); }; });
   $('addBtn').onclick = function () {
-    if (S && tab === 'todo') { rtOpenForm(null); return; }   // 주기 할 일 탭에선 새 할 일
+    if (S && tab === 'todo') { rtOpenForm(null); return; }   // 반복 일정 탭에선 새 반복 일정
     if (S) { openAdd(); return; }
     if (document.body.classList.contains('setup-on')) return;
     toast(busy || queue.length ? '불러오는 중이에요. 잠깐만 기다려주세요.' : '아직 못 불러왔어요. 먼저 "다시 시도"를 눌러주세요.');

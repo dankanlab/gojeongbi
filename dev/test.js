@@ -2612,7 +2612,7 @@ t('my-tab', async () => {
       const f = document.getElementById('addBtn'), r = f.getBoundingClientRect(), tb = document.querySelector('.tabbar').getBoundingClientRect();
       return { tabs, inBar: !!f.closest('.tabbar'), w: Math.round(r.width), h: Math.round(r.height), gap: Math.round(tb.top - r.bottom), right: Math.round(innerWidth - r.right), gear: !!document.getElementById('menuBtn') };
     });
-    ok(bar.tabs.join() === 'cal:결제 달력,list:고정비 목록,todo:주기 할 일,my:마이', tag + '아래 탭 4개(2026-12-14 주기 할 일 추가): ' + bar.tabs.join(' / '));
+    ok(bar.tabs.join() === 'cal:결제 달력,list:고정비 목록,todo:반복 일정,my:마이', tag + '아래 탭 4개(2026-12-14 반복 일정 추가): ' + bar.tabs.join(' / '));
     ok(!bar.inBar && bar.w >= 48 && bar.h >= 48 && bar.gap >= 8 && bar.right >= 12 && !bar.gear, tag + '+ 는 탭 위 오른쪽에 떠 있음, 위 막대 톱니바퀴·점 세 개 없음 ' + JSON.stringify(bar));
     // 목록 맨 아래 줄이 + 에 안 가려짐
     await p.click('.tabbar [data-tab="list"]'); await sleep(p, 500);
@@ -3246,10 +3246,10 @@ t('uncertain-320', async () => {
   await h.close();
 });
 
-/* ---------- 주기 할 일 (2026-12-14): 4번째 탭, 마지막으로 한 날 + 간격, 이 기기에만 저장 ---------- */
+/* ---------- 반복 일정 (2026-12-14): 4번째 탭, 마지막으로 한 날 + 간격, 이 기기에만 저장 ---------- */
 const RT_NOW = '2026-12-14T08:30';
 const RT_K = 'fc_rt:tester@example.com';
-/** 저장분을 직접 심고 주기 할 일 탭을 엶. items: [이름, n, 단위, 한 날들, 메모] */
+/** 저장분을 직접 심고 반복 일정 탭을 엶. items: [이름, n, 단위, 한 날들, 메모] */
 async function rtSeed(p, list) {
   await p.evaluate(([k, list]) => {
     const d = { v: 1, who: 'tester@example.com', at: 1, items: list.map((x) => ({ id: 'r_' + x[0], name: x[0], n: x[1], u: x[2], done: x[3], memo: x[4] || '', made: '2026-10-01', upd: 1 })) };
@@ -3277,20 +3277,20 @@ t('rt-tab-layout', async () => {
     const h = await H.open({ seed: 'full', now: RT_NOW, viewport: vp, latency: 20 }); const p = h.page;
     await sleep(p, 1200);
     const tabs = await p.evaluate(() => [...document.querySelectorAll('.tabbar [data-tab]')].map((b) => { const r = b.getBoundingClientRect(), s = b.querySelector('span'), sr = s.getBoundingClientRect(); return { t: b.getAttribute('data-tab'), label: s.textContent, l: r.left, r: r.right, oneLine: sr.height < 18, sl: sr.left, sr: sr.right }; }));
-    ok(tabs.map((x) => x.label).join('/') === '결제 달력/고정비 목록/주기 할 일/마이', vp.width + ' 탭 4개 순서: ' + tabs.map((x) => x.label).join('/'));
+    ok(tabs.map((x) => x.label).join('/') === '결제 달력/고정비 목록/반복 일정/마이', vp.width + ' 탭 4개 순서: ' + tabs.map((x) => x.label).join('/'));
     ok(tabs.every((x, i) => x.oneLine && x.sl >= x.l && x.sr <= x.r && x.r <= vp.width + 0.5 && (!i || x.l >= tabs[i - 1].r - 0.5)), vp.width + ' 탭 글자 한 줄, 서로·화면 밖으로 안 겹침');
     await rtGo(p);
     const s = await p.evaluate(() => { const vis = (id) => { const e = document.getElementById(id); return !!e && getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().width > 0; };
       const fab = document.getElementById('addBtn').getBoundingClientRect(), tb = document.querySelector('.tabbar').getBoundingClientRect();
       return { title: document.getElementById('title').textContent, sync: vis('sync'), nav: vis('calNav'), edt: vis('editMode'), chips: document.querySelectorAll('#todo .rt-empty .chip').length, btn: (document.querySelector('#todo [data-act="new"]') || {}).textContent, fabOver: fab.bottom > tb.top, aria: document.getElementById('addBtn').getAttribute('aria-label'), badge: !document.getElementById('todoBdg').hidden, wide: document.documentElement.scrollWidth > innerWidth }; });
-    ok(s.title === '주기 할 일' && !s.sync && !s.nav && !s.edt, vp.width + ' 제목 "주기 할 일", 캘린더 표시·달 넘기기·수정 단추 안 보임 ' + JSON.stringify(s));
+    ok(s.title === '반복 일정' && !s.sync && !s.nav && !s.edt, vp.width + ' 제목 "반복 일정", 캘린더 표시·달 넘기기·수정 단추 안 보임 ' + JSON.stringify(s));
     ok(s.chips === 6 && s.btn === '직접 넣기' && !s.badge && !s.wide, vp.width + ' 빈 화면: 알약 6개 + 직접 넣기, 빨간 점 없음, 가로 넘침 없음');
-    ok(!s.fabOver && s.aria === '새 할 일 추가', vp.width + ' + 단추는 탭 막대 위, 이름 "새 할 일 추가"');
+    ok(!s.fabOver && s.aria === '새 반복 일정 추가', vp.width + ' + 단추는 탭 막대 위, 이름 "새 반복 일정 추가"');
     if (vp === VP) await h.shot('t-rt-empty');
     ok(realErrors(h).length === 0, '화면 오류 0건 ' + JSON.stringify(realErrors(h)));
     await h.close();
   }
-  // 옆으로 밀기: 목록 → 주기 할 일 → 마이, 반대로
+  // 옆으로 밀기: 목록 → 반복 일정 → 마이, 반대로
   const h = await H.open({ seed: 'full', now: RT_NOW, viewport: VP, latency: 0 }); const p = h.page;
   await sleep(p, 1000);
   const cdp = await p.context().newCDPSession(p);
@@ -3315,7 +3315,7 @@ t('rt-add', async () => {
   const n0 = h.calls.length;
   await p.click('#todo [data-act="preset"][data-i="0"]'); await sleep(p, 450);
   let f = await p.evaluate(() => ({ t: document.getElementById('sheetTitle').textContent, name: document.getElementById('rtName').value, n: document.getElementById('rtN').value, u: document.querySelector('#rtU .on').textContent, d: document.getElementById('rtD').value, dt: document.getElementById('rtDTxt').textContent, pv: document.getElementById('rtPv').textContent }));
-  ok(f.t === '새 할 일' && f.name === '이발' && f.n === '5' && f.u === '주' && f.d === '2026-12-14' && f.dt === '오늘 · 12월 14일 (월)', '알약 "이발 5주" → 이름·간격·오늘이 채워진 창 ' + JSON.stringify(f));
+  ok(f.t === '새 반복 일정' && f.name === '이발' && f.n === '5' && f.u === '주' && f.d === '2026-12-14' && f.dt === '오늘 · 12월 14일 (월)', '알약 "이발 5주" → 이름·간격·오늘이 채워진 창 ' + JSON.stringify(f));
   ok(f.pv === '다음은 2027년 1월 18일 (월) · 35일 남음', '미리 보기: ' + f.pv);
   await h.shot('t-rt-form');
   // 간격을 바꾸면 미리 보기도
@@ -3340,7 +3340,7 @@ t('rt-add', async () => {
   ok((await rtStore(p)).items.length === 0 && (await p.$('#todo .rt-empty')) !== null, '되돌리기 → 다시 빈 화면');
   // + 단추로 직접: 아직 안 했어요
   await p.click('#addBtn'); await sleep(p, 450);
-  ok((await p.textContent('#sheetTitle')) === '새 할 일', '이 탭의 + 는 새 할 일 창');
+  ok((await p.textContent('#sheetTitle')) === '새 반복 일정', '이 탭의 + 는 새 반복 일정 창');
   await p.click('#rtSaveBtn'); await sleep(p, 200);
   let e = await p.evaluate(() => ({ err: document.getElementById('rtErr').textContent, bad: document.getElementById('rtName').closest('.fld').classList.contains('badf') }));
   ok(e.err === '이름을 적어주세요.' && e.bad, '이름이 비면 막음 ' + JSON.stringify(e));
@@ -3361,7 +3361,7 @@ t('rt-add', async () => {
   await p.fill('#rtName', ' 보톡스 '); await p.click('#rtSaveBtn'); await sleep(p, 200);
   ok((await p.textContent('#rtErr')) === '같은 이름이 이미 있어요.', '같은 이름이면 막음');
   await p.click('#sheetClose'); await sleep(p, 300);
-  ok(noRtCalls(h, n0).length === 0, '주기 할 일은 서버를 안 부름: ' + JSON.stringify(noRtCalls(h, n0)));
+  ok(noRtCalls(h, n0).length === 0, '반복 일정은 서버를 안 부름: ' + JSON.stringify(noRtCalls(h, n0)));
   ok(realErrors(h).length === 0, '화면 오류 0건 ' + JSON.stringify(realErrors(h)));
   await h.close();
 });
@@ -3383,13 +3383,13 @@ t('rt-dates', async () => {
   await h.shot('t-rt-list');
   // 다른 탭에 있어도 빨간 점 (오늘·지난 것이 있을 때만)
   await p.click('.tabbar [data-tab="cal"]'); await sleep(p, 300);
-  ok(await p.evaluate(() => !document.getElementById('todoBdg').hidden), '달력 탭에 있어도 주기 할 일 탭에 빨간 점');
+  ok(await p.evaluate(() => !document.getElementById('todoBdg').hidden), '달력 탭에 있어도 반복 일정 탭에 빨간 점');
   await rtSeed(p, [['나중', 5, 'w', ['2026-12-10']]]);
   await rtGo(p);
   ok(await p.evaluate(() => document.getElementById('todoBdg').hidden) && (await rtView(p)).sum === '1개 · 급한 건 없어요', '급한 게 없으면 점 없음, "급한 건 없어요"');
-  // 결제 달력·목록 화면은 그대로 (주기 할 일 흔적 없음)
+  // 결제 달력·목록 화면은 그대로 (반복 일정 흔적 없음)
   await p.click('.tabbar [data-tab="cal"]'); await sleep(p, 300);
-  ok(await p.evaluate(() => !/나중|주기/.test(document.getElementById('tab-cal').innerText)), '결제 달력엔 주기 할 일이 안 섞임');
+  ok(await p.evaluate(() => !/나중|주기/.test(document.getElementById('tab-cal').innerText)), '결제 달력엔 반복 일정이 안 섞임');
   ok(realErrors(h).length === 0, '화면 오류 0건 ' + JSON.stringify(realErrors(h)));
   await h.close();
 });
@@ -3444,7 +3444,7 @@ t('rt-done-edit', async () => {
   ok((await rtStore(p)).items[1].done[0] === '2026-12-12', '되돌리기 → 기록 복귀');
   // 수정: 5주 → 3개월, 뒤로(←)는 상세로
   await p.click('#rtEdit'); await sleep(p, 400);
-  ok((await p.textContent('#sheetTitle')) === '할 일 수정', '수정 창');
+  ok((await p.textContent('#sheetTitle')) === '반복 일정 수정', '수정 창');
   ok(!(await p.$('#rtDBtn')), '수정 창엔 날짜 칸 없음');
   await p.fill('#rtN', '3'); await p.click('#rtU [data-u="m"]');
   await p.click('#rtSaveBtn'); await sleep(p, 450);
@@ -3485,7 +3485,7 @@ t('rt-back', async () => {
   await p.click(rtRow('이발') + ' .rb'); await sleep(p, 400);
   await p.click('#rtEdit'); await sleep(p, 400);
   let s = await st();
-  ok(s.sheet === '할 일 수정', '상세 → 수정');
+  ok(s.sheet === '반복 일정 수정', '상세 → 수정');
   await back(p); s = await st();
   ok(s.tab === 'todo' && s.sheet === '이발', '뒤로 → 상세 창 ' + JSON.stringify(s));
   await p.click('#rtOther'); await sleep(p, 300);
@@ -3514,7 +3514,7 @@ t('rt-store', async () => {
   await rtGo(p);
   await openMy(p, 500); await p.click('#mLogout'); await p.waitForSelector('#fcLogin.on', { timeout: 8000 }); await sleep(p, 300);
   let ls = await p.evaluate((k) => ({ rt: localStorage.getItem(k), hl: localStorage.getItem('fc_hl') }), RT_K);
-  ok(!!ls.rt && JSON.parse(ls.rt).items[0].name === '이발' && !ls.hl, '로그아웃해도 주기 할 일은 이 기기에 남음 (형광펜 같은 건 지움)');
+  ok(!!ls.rt && JSON.parse(ls.rt).items[0].name === '이발' && !ls.hl, '로그아웃해도 반복 일정은 이 기기에 남음 (형광펜 같은 건 지움)');
   await p.click('#fcGo'); await h.idle(2500);
   await rtGo(p);
   ok(!!(await p.$(rtRow('이발'))), '같은 계정으로 다시 들어오면 그대로 보임');
@@ -3569,8 +3569,8 @@ t('rt-export-import', async () => {
   const file = path.join(os.tmpdir(), 'fc-rt-export.json');
   fs.copyFileSync(await dl.path(), file);
   const data = JSON.parse(fs.readFileSync(file, 'utf8'));
-  ok(data.rt && data.rt.items.length === 2 && data.rt.items[0].done.join() === '2026-11-13,2026-10-09', '내 목록 파일에 주기 할 일도 들어감');
-  ok(/주기 할 일 2개/.test((await toastState(p)).txt), '저장 알림에 주기 할 일 개수');
+  ok(data.rt && data.rt.items.length === 2 && data.rt.items[0].done.join() === '2026-11-13,2026-10-09', '내 목록 파일에 반복 일정도 들어감');
+  ok(/반복 일정 2개/.test((await toastState(p)).txt), '저장 알림에 반복 일정 개수');
   await h.close();
   // 새 계정에서 불러오면 이 폰에 합침 (같은 이름은 기록을 합침)
   const NEWU = 'mover@example.com';
@@ -3579,17 +3579,17 @@ t('rt-export-import', async () => {
   await p.evaluate(() => localStorage.setItem('fc_rt:mover@example.com', JSON.stringify({ v: 1, who: 'mover@example.com', at: 1, items: [{ id: 'r_x', name: '이발', n: 5, u: 'w', done: ['2026-12-12'], memo: '', made: '2026-12-12', upd: 1 }] })));
   await openMy(p);
   const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.click('#mImport')]); await fc.setFiles(file); await sleep(p, 500);
-  ok(/주기 할 일\n?2개 · 이 폰 것과 합침/.test(await p.evaluate(() => document.getElementById('sheetBody').innerText)), '불러오기 창에 주기 할 일 줄');
+  ok(/반복 일정\n?2개 · 이 폰 것과 합침/.test(await p.evaluate(() => document.getElementById('sheetBody').innerText)), '불러오기 창에 반복 일정 줄');
   await p.click('#iGo'); await sleep(p, 2500);
   const ts = await toastState(p);
   const st = await p.evaluate(() => JSON.parse(localStorage.getItem('fc_rt:mover@example.com')));
   const cut = st.items.find((x) => x.name === '이발');
-  ok(/주기 할 일 2개도 이 폰에 합쳤어요/.test(ts.txt) && st.items.length === 2 && cut.done.join() === '2026-12-12,2026-11-13,2026-10-09', '불러오면 합쳐짐: ' + ts.txt.replace(/\n/g, ' / ') + ' ' + JSON.stringify(st.items.map((x) => x.name + ':' + x.done.join('|'))));
+  ok(/반복 일정 2개도 이 폰에 합쳤어요/.test(ts.txt) && st.items.length === 2 && cut.done.join() === '2026-12-12,2026-11-13,2026-10-09', '불러오면 합쳐짐: ' + ts.txt.replace(/\n/g, ' / ') + ' ' + JSON.stringify(st.items.map((x) => x.name + ':' + x.done.join('|'))));
   ok(realErrors(g).length === 0, '화면 오류 0건 ' + JSON.stringify(realErrors(g)));
   await g.close();
 });
 
-// 결제 달력에 주기 할 일: 다음 할 날 숫자에 청록 테두리, 날짜 누르면 그날 할 일 줄 (2026-12-14)
+// 결제 달력에 반복 일정: 다음 할 날 숫자에 주황 테두리+살구 바탕(처음엔 청록이었음), 날짜 누르면 그날 할 일 줄 (2026-12-14)
 t('rt-cal', async () => {
   const RTC = [['이발', 5, 'w', ['2026-11-16']], ['보톡스', 3, 'm', ['2026-09-20']], ['렌즈 교체', 2, 'w', ['2026-11-30']], ['스케일링', 6, 'm', ['2026-06-10']],
     ['침구 빨래', 2, 'w', ['2026-12-14']], ['염색', 8, 'w', ['2026-11-10']], ['필터', 1, 'm', []]];
@@ -3609,17 +3609,18 @@ t('rt-cal', async () => {
       const cell = (d) => document.querySelector('#cal [data-day="' + d + '"]');
       const bs = (d) => getComputedStyle(cell(d).querySelector('.n')).boxShadow;
       const c = cell('2026-12-20'), n = c.querySelector('.n').getBoundingClientRect(), a = c.querySelector('.a').getBoundingClientRect(), r = c.getBoundingClientRect();
-      return { plain: bs('2026-12-21'), today: bs('2026-12-14'), none: bs('2026-12-22'), aBelow: a.top >= n.bottom - 0.5, inCell: a.bottom <= r.bottom + 0.5, cellH: Math.round(r.height), wide: document.documentElement.scrollWidth > innerWidth };
+      return { plain: bs('2026-12-21'), fill: getComputedStyle(cell('2026-12-21').querySelector('.n')).backgroundColor, todayFill: getComputedStyle(cell('2026-12-14').querySelector('.n')).backgroundColor, today: bs('2026-12-14'), none: bs('2026-12-22'), aBelow: a.top >= n.bottom - 0.5, inCell: a.bottom <= r.bottom + 0.5, cellH: Math.round(r.height), wide: document.documentElement.scrollWidth > innerWidth };
     });
-    const teal = dark ? 'rgb(45, 212, 191)' : 'rgb(13, 148, 136)';
-    ok(s.plain.indexOf(teal) >= 0 && /inset/.test(s.plain) && s.today.indexOf(teal) >= 0 && /inset/.test(s.today) && s.none === 'none', tag + ' 청록 테두리(숫자 안쪽), 오늘 칸도 안쪽에 ' + JSON.stringify([s.plain, s.today, s.none]));
+    const teal = dark ? 'rgb(255, 138, 76)' : 'rgb(232, 89, 12)';   // 반복 일정 색(주황). 이름은 처음 청록일 때 그대로
+    ok(s.plain.indexOf(teal) >= 0 && /inset/.test(s.plain) && s.today.indexOf(teal) >= 0 && /inset/.test(s.today) && s.none === 'none', tag + ' 주황 테두리(숫자 안쪽), 오늘 칸도 안쪽에 ' + JSON.stringify([s.plain, s.today, s.none]));
+    ok(s.fill === (dark ? 'rgba(255, 138, 76, 0.2)' : 'rgb(255, 220, 194)') && s.todayFill !== s.fill, tag + ' 살구 바탕(오늘 칸은 남색 그대로) ' + JSON.stringify([s.fill, s.todayFill]));
     ok(s.aBelow && s.inCell && s.cellH === 44 && !s.wide, tag + ' 금액 줄과 안 겹치고 칸 높이 44 그대로, 가로 넘침 없음 ' + JSON.stringify(s));
     if (vp === VP) await h.shot('t-rt-cal' + (dark ? '-dark' : ''));
     // 날짜 누르면 결제 아래에 그날 할 일
     await p.click('#cal [data-day="2026-12-20"]'); await sleep(p, 300);
     let d = await day(p);
     const look = await p.evaluate(() => ({ dot: getComputedStyle(document.querySelector('#home .sec .rtdot')).backgroundColor, ring: getComputedStyle(document.querySelector('#home .rt-day .chk i')).borderTopColor }));
-    ok(d.secs[1] === '주기 할 일' && d.rows.join() === '보톡스|6일 남음' && d.pay >= 1 && look.dot === teal && look.ring === teal, tag + ' 20일: 결제 줄 + "주기 할 일" 줄(청록 점·동그라미) ' + JSON.stringify([d, look]));
+    ok(d.secs[1] === '반복 일정' && d.rows.join() === '보톡스|6일 남음' && d.pay >= 1 && look.dot === teal && look.ring === teal, tag + ' 20일: 결제 줄 + "반복 일정" 줄(주황 점·동그라미) ' + JSON.stringify([d, look]));
     if (vp === VP && !dark) {
       await p.evaluate(() => { const r = document.getElementById('home').getBoundingClientRect(); window.scrollTo(0, scrollY + r.top - 330); }); await sleep(p, 200);
       await h.shot('t-rt-cal-day'); await p.evaluate(() => window.scrollTo(0, 0));
@@ -3644,7 +3645,7 @@ t('rt-cal', async () => {
       ok(/렌즈 교체 했어요\. 다음은 12월 28일/.test(ts.txt) && ts.btn === '되돌리기', '알림: ' + ts.txt);
       await sleep(p, 1000);
       d = await day(p);
-      ok((await marks(p)) === '12-10x1 12-20x1 12-21x1 12-28x2' && !d.secs.includes('주기 할 일'), '0.9초 뒤 14일 표시 빠지고 28일에 2개 ' + await marks(p));
+      ok((await marks(p)) === '12-10x1 12-20x1 12-21x1 12-28x2' && !d.secs.includes('반복 일정'), '0.9초 뒤 14일 표시 빠지고 28일에 2개 ' + await marks(p));
       ok((await rtStore(p)).items.find((x) => x.name === '렌즈 교체').done.join() === '2026-12-14,2026-11-30', '이 폰에 오늘 기록 저장');
       await p.click('#toastBtn'); await sleep(p, 300);
       ok((await marks(p)) === MARKS && (await rtStore(p)).items.find((x) => x.name === '렌즈 교체').done.join() === '2026-11-30', '되돌리기 → 원래대로 ' + await marks(p));
@@ -3659,9 +3660,9 @@ t('rt-cal', async () => {
       await p.click('#home .rt-day .rt-row .rb'); await sleep(p, 450);
       await p.click('#rtToday'); await sleep(p, 500);
       ok(!(await p.evaluate(() => document.getElementById('sheet').classList.contains('on'))) && (await marks(p)) === '12-10x1 12-14x1 12-20x1 12-28x1', '창에서 오늘 했어요 → 달력 21일 표시 빠짐 ' + await marks(p));
-      // 주기 할 일 탭 맨 아래 안내
+      // 반복 일정 탭 맨 아래 안내
       await rtGo(p);
-      ok(/결제 달력에도 다음 할 날이 청록 동그라미로 보여요/.test(await p.textContent('#todo .tip.foot')), '할 일 탭 아래 안내 한 줄');
+      ok(/결제 달력에도 다음 할 날이 주황 동그라미로 보여요/.test(await p.textContent('#todo .tip.foot')), '할 일 탭 아래 안내 한 줄');
       await h.shot('t-rt-tab-teal');
     }
     ok(noRtCalls(h, n0).length === 0, tag + ' 서버 호출 없음 ' + JSON.stringify(noRtCalls(h, n0)));
