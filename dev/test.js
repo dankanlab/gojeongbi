@@ -3589,6 +3589,87 @@ t('rt-export-import', async () => {
   await g.close();
 });
 
+// 결제 달력에 주기 할 일: 다음 할 날 숫자에 청록 테두리, 날짜 누르면 그날 할 일 줄 (2026-12-14)
+t('rt-cal', async () => {
+  const RTC = [['이발', 5, 'w', ['2026-11-16']], ['보톡스', 3, 'm', ['2026-09-20']], ['렌즈 교체', 2, 'w', ['2026-11-30']], ['스케일링', 6, 'm', ['2026-06-10']],
+    ['침구 빨래', 2, 'w', ['2026-12-14']], ['염색', 8, 'w', ['2026-11-10']], ['필터', 1, 'm', []]];
+  const MARKS = '12-10x1 12-14x1 12-20x1 12-21x1 12-28x1';
+  const marks = (p) => p.evaluate(() => [...document.querySelectorAll('#cal .cd.rt')].map((c) => c.getAttribute('data-day').slice(5) + 'x' + c.getAttribute('data-rt')).join(' '));
+  const day = (p) => p.evaluate(() => ({ secs: [...document.querySelectorAll('#home .sec h3')].map((x) => x.textContent), rows: [...document.querySelectorAll('#home .rt-day .rt-row')].map((r) => r.querySelector('.nm').textContent + '|' + r.querySelector('.rt-a').textContent + (r.classList.contains('checked') ? '|v' : '')), pay: document.querySelectorAll('#home .row[data-name]').length }));
+  for (const [vp, dark] of [[VP, false], [SMALL, false], [VP, true]]) {
+    const tag = vp.width + (dark ? ' 다크' : '');
+    const h = await H.open({ seed: 'full', now: RT_NOW, viewport: vp, latency: 20, dark }); const p = h.page;
+    await sleep(p, 1200);
+    const n0 = h.calls.length;
+    ok((await marks(p)) === '', tag + ' 할 일 없으면 달력 표시 없음');
+    await rtSeed(p, RTC); await p.click('#calToday'); await sleep(p, 300);
+    const m = await marks(p);
+    ok(m === MARKS, tag + ' 다음 할 날에만 표시(지난 건 그 지난 날, 안 해 본 건 없음): ' + m);
+    const s = await p.evaluate(() => {
+      const cell = (d) => document.querySelector('#cal [data-day="' + d + '"]');
+      const bs = (d) => getComputedStyle(cell(d).querySelector('.n')).boxShadow;
+      const c = cell('2026-12-20'), n = c.querySelector('.n').getBoundingClientRect(), a = c.querySelector('.a').getBoundingClientRect(), r = c.getBoundingClientRect();
+      return { plain: bs('2026-12-21'), today: bs('2026-12-14'), none: bs('2026-12-22'), aBelow: a.top >= n.bottom - 0.5, inCell: a.bottom <= r.bottom + 0.5, cellH: Math.round(r.height), wide: document.documentElement.scrollWidth > innerWidth };
+    });
+    const teal = dark ? 'rgb(45, 212, 191)' : 'rgb(13, 148, 136)';
+    ok(s.plain.indexOf(teal) >= 0 && /inset/.test(s.plain) && s.today.indexOf(teal) >= 0 && /inset/.test(s.today) && s.none === 'none', tag + ' 청록 테두리(숫자 안쪽), 오늘 칸도 안쪽에 ' + JSON.stringify([s.plain, s.today, s.none]));
+    ok(s.aBelow && s.inCell && s.cellH === 44 && !s.wide, tag + ' 금액 줄과 안 겹치고 칸 높이 44 그대로, 가로 넘침 없음 ' + JSON.stringify(s));
+    if (vp === VP) await h.shot('t-rt-cal' + (dark ? '-dark' : ''));
+    // 날짜 누르면 결제 아래에 그날 할 일
+    await p.click('#cal [data-day="2026-12-20"]'); await sleep(p, 300);
+    let d = await day(p);
+    const look = await p.evaluate(() => ({ dot: getComputedStyle(document.querySelector('#home .sec .rtdot')).backgroundColor, ring: getComputedStyle(document.querySelector('#home .rt-day .chk i')).borderTopColor }));
+    ok(d.secs[1] === '주기 할 일' && d.rows.join() === '보톡스|6일 남음' && d.pay >= 1 && look.dot === teal && look.ring === teal, tag + ' 20일: 결제 줄 + "주기 할 일" 줄(청록 점·동그라미) ' + JSON.stringify([d, look]));
+    if (vp === VP && !dark) {
+      await p.evaluate(() => { const r = document.getElementById('home').getBoundingClientRect(); window.scrollTo(0, scrollY + r.top - 330); }); await sleep(p, 200);
+      await h.shot('t-rt-cal-day'); await p.evaluate(() => window.scrollTo(0, 0));
+    }
+    if (vp === SMALL) {
+      await p.evaluate(() => document.querySelector('#home .rt-day').scrollIntoView({ block: 'center' })); await sleep(p, 200);
+      const f = await p.evaluate(() => { const r = document.querySelector('#home .rt-day .rt-row'), a = r.querySelector('.rr').getBoundingClientRect(), nm = r.querySelector('.nm').getBoundingClientRect(); return { fit: a.right <= innerWidth && nm.right <= a.left + 1, wide: document.documentElement.scrollWidth > innerWidth }; });
+      ok(f.fit && !f.wide, '320 할 일 줄 글자 안 겹침 ' + JSON.stringify(f));
+      await h.shot('t-rt-cal-320');
+    }
+    // 다음 달: 1월 5일(염색)만
+    await p.click('#calNext'); await sleep(p, 300);
+    ok((await marks(p)) === '01-05x1', tag + ' 1월: 염색 1월 5일만 ' + await marks(p));
+    await p.click('#calToday'); await sleep(p, 300);
+    if (vp === VP && !dark) {
+      // 오늘(14일) 칸의 렌즈 교체: 줄 동그라미 → 잠깐 체크된 채 → 28일로 옮김 → 되돌리기
+      await p.click('#cal [data-day="2026-12-14"]'); await sleep(p, 300);
+      await p.click('#home .rt-day .rt-row[data-id="r_렌즈 교체"] .chk'); await sleep(p, 200);
+      d = await day(p);
+      ok(d.rows.join() === '렌즈 교체|14일 남음|v', '누르면 잠깐 그 자리에 체크된 채 ' + JSON.stringify(d.rows));
+      let ts = await toastState(p);
+      ok(/렌즈 교체 했어요\. 다음은 12월 28일/.test(ts.txt) && ts.btn === '되돌리기', '알림: ' + ts.txt);
+      await sleep(p, 1000);
+      d = await day(p);
+      ok((await marks(p)) === '12-10x1 12-20x1 12-21x1 12-28x2' && !d.secs.includes('주기 할 일'), '0.9초 뒤 14일 표시 빠지고 28일에 2개 ' + await marks(p));
+      ok((await rtStore(p)).items.find((x) => x.name === '렌즈 교체').done.join() === '2026-12-14,2026-11-30', '이 폰에 오늘 기록 저장');
+      await p.click('#toastBtn'); await sleep(p, 300);
+      ok((await marks(p)) === MARKS && (await rtStore(p)).items.find((x) => x.name === '렌즈 교체').done.join() === '2026-11-30', '되돌리기 → 원래대로 ' + await marks(p));
+      // 줄 누르면 자세히 창, 뒤로 가기 = 창만 닫힘(고른 날짜 그대로)
+      await p.click('#cal [data-day="2026-12-21"]'); await sleep(p, 300);
+      await p.click('#home .rt-day .rt-row .rb'); await sleep(p, 450);
+      ok((await p.textContent('#sheetTitle')) === '이발' && await p.evaluate(() => document.getElementById('sheet').classList.contains('on')), '할 일 줄 누르면 자세히 창');
+      await back(p);
+      d = await day(p);
+      ok(!(await p.evaluate(() => document.getElementById('sheet').classList.contains('on'))) && d.rows.join() === '이발|7일 남음' && /12월 21일/.test(d.secs[0]), '뒤로 가기 → 창만 닫히고 21일 목록 그대로 ' + JSON.stringify(d));
+      // 창의 '오늘 했어요' → 창 닫히고 달력에서 21일 빠짐(다음은 1월)
+      await p.click('#home .rt-day .rt-row .rb'); await sleep(p, 450);
+      await p.click('#rtToday'); await sleep(p, 500);
+      ok(!(await p.evaluate(() => document.getElementById('sheet').classList.contains('on'))) && (await marks(p)) === '12-10x1 12-14x1 12-20x1 12-28x1', '창에서 오늘 했어요 → 달력 21일 표시 빠짐 ' + await marks(p));
+      // 주기 할 일 탭 맨 아래 안내
+      await rtGo(p);
+      ok(/결제 달력에도 다음 할 날이 청록 동그라미로 보여요/.test(await p.textContent('#todo .tip.foot')), '할 일 탭 아래 안내 한 줄');
+      await h.shot('t-rt-tab-teal');
+    }
+    ok(noRtCalls(h, n0).length === 0, tag + ' 서버 호출 없음 ' + JSON.stringify(noRtCalls(h, n0)));
+    ok(realErrors(h).length === 0, tag + ' 화면 오류 0건 ' + JSON.stringify(realErrors(h)));
+    await h.close();
+  }
+});
+
 (async () => {
   const only = process.argv.slice(2);
   const t0 = Date.now();
