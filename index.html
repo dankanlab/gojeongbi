@@ -230,6 +230,7 @@ body.on-cal .top h1 { flex: 1 0 auto; }
 .bdg.last { background: var(--fill); background: color-mix(in srgb, var(--grape) 14%, transparent); color: var(--grape); }
 /* 한 번만 나가는 결제: 회색 '한 번' */
 .bdg.once { background: var(--fill2); color: var(--sub); letter-spacing: -.01em; }
+.bdg.cx { background: var(--fill2); color: var(--sub); letter-spacing: -.01em; }
 /* 고른 날짜 목록 맨 아래 '+ 이날 결제 추가' 줄 */
 .row.addday .chk i { border: 1.5px dashed var(--accent-text); color: var(--accent-text); }
 .row.addday .chk i svg { width: 12px; height: 12px; }
@@ -753,6 +754,27 @@ body.setup-on .tabbar, body.setup-on #sync, body.setup-on #calNav { display: non
 .tp .tb { display: flex; gap: 8px; margin-top: 8px; }
 .tp .tb button { height: 44px; padding: 0 16px; border-radius: 12px; background: var(--card); font-size: 13px; font-weight: 600; color: var(--ink2); }
 .tp .tb button[data-act="edit"] { padding: 0 20px; background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+/* 해지: 목록 펼친 줄 '수정' 옆, 항목 창 아래. 옅은 빨강 바탕으로 눈에 띄되 '삭제'(빨간 글자)보다는 덜 세게 */
+.tp .tb button[data-act="cx"] { display: inline-flex; align-items: center; gap: 5px; padding: 0 18px 0 15px; background: var(--red-soft); color: var(--red-text); font-weight: 700; }
+.tp .tb button[data-act="cx"] svg { width: 16px; height: 16px; }
+.dfoot { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.dfoot .del { flex: none; width: auto; margin: 0; padding: 0 14px; }
+.cxb { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 6px; height: 44px; border-radius: 12px; background: var(--red-soft); color: var(--red-text); font-size: 14px; font-weight: 700; white-space: nowrap; }
+.cxb svg { flex: none; width: 17px; height: 17px; }
+.cxb.back { background: var(--fill); color: var(--ink2); }
+.seg.cxd { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+.seg.cxd button { height: 58px; padding: 0 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.seg.cxd b { font-size: 14px; font-weight: 700; letter-spacing: -.02em; }
+.seg.cxd small { font-size: 11px; font-weight: 600; color: var(--muted); }
+.seg.cxd button.on small { color: var(--accent-text); }
+.tipline.cxsum { margin: 2px 0 10px; line-height: 1.55; word-break: keep-all; }
+.tipline.cxsum b { color: var(--ink); font-weight: 700; }
+.tip.cxtip { padding-top: 0; word-break: keep-all; }
+.pill.cx { background: var(--fill2); color: var(--sub); }
+#cxLink { padding: 6px 2px 0; }
+.cxlink { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 8px; font-size: 13px; font-weight: 600; color: var(--sub); }
+.cxlink .cv { width: 14px; height: 14px; }
+#mCx .cxsum .r { color: var(--ok-text); font-size: 16px; font-weight: 800; }
 .row.tr.ghost { pointer-events: none; }
 .row.tr.ghost .tc { opacity: .55; }
 .row.tr.ghost .icc .spin { width: 14px; height: 14px; color: var(--muted); }
@@ -767,7 +789,7 @@ body.setup-on .tabbar, body.setup-on #sync, body.setup-on #calNav { display: non
 .newr .din { text-align: center; font-weight: 600; }
 .newr input:focus { background: var(--sel); }
 </style>
-<script>window.FC_CONFIG = {"clientId": "834578695151-gafmlsms6nje66428kmftb45q2pvcpno.apps.googleusercontent.com", "otherId": "AKfycbxHWUwFcdH0w-i-sOxJqR06jpWZ53kKngbFFhpd3pIi5Q4Me02Mslou-IWAJm6qmHtknQ", "otherScript": "1xbaEsaj6b-3q5zkbZ4gBdHzNpynpr5VQZeY42iSwM4Ej_WlEwg4rmS3q", "serverVer": 14, "contact": "dankanlab@gmail.com", "build": 50, "slim": true, "verified": false};</script>
+<script>window.FC_CONFIG = {"clientId": "834578695151-gafmlsms6nje66428kmftb45q2pvcpno.apps.googleusercontent.com", "otherId": "AKfycbxHWUwFcdH0w-i-sOxJqR06jpWZ53kKngbFFhpd3pIi5Q4Me02Mslou-IWAJm6qmHtknQ", "otherScript": "1xbaEsaj6b-3q5zkbZ4gBdHzNpynpr5VQZeY42iSwM4Ej_WlEwg4rmS3q", "serverVer": 14, "contact": "dankanlab@gmail.com", "build": 51, "slim": true, "verified": false};</script>
 <script>
 /* 설치용 앱: 구글 로그인(계정 고르기) + 고른 계정으로 Apps Script 함수 실행.
  * 앱 화면은 google.script.run 으로 서버를 부르는데, 여기서 그걸 'Apps Script API(scripts.run)' 호출로 바꿔 끼움.
@@ -1247,6 +1269,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
     <div class="th" id="lhead"><span></span><button type="button" data-sort="name">항목<i></i></button><button type="button" data-sort="amt">금액<i></i></button><button type="button" data-sort="day">결제일<i></i></button></div>
     <div class="grp tbl" id="list"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
   </div>
+  <div id="cxLink"></div>
 </main>
 
 <nav class="tabbar"><div class="tabbar-in">
@@ -1305,6 +1328,8 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
   var PLUS_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
   var CLOSE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   var CV = '<span class="cv">' + R_SVG + '</span>';
+  var CX_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><circle cx="12" cy="12" r="8.4"/><path d="M6.2 6.2l11.6 11.6"/></svg>';
+  var REVIVE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5"/><path d="M4.5 3.8v4.6h4.6"/></svg>';
   var WD = '일월화수목금토';
 
   /* ================= 작은 도구 ================= */
@@ -1947,6 +1972,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
   }
   var BDG_NEW = '<span class="bdg new" title="새로 넣은 항목">NEW</span>', BDG_LAST = '<span class="bdg last" title="마지막 결제">LAST</span>';
   var BDG_ONCE = '<span class="bdg once" title="한 번만 나가는 결제">한 번</span>';
+  var BDG_CX = '<span class="bdg cx" title="해지한 결제">해지</span>';
   /* ================= 한 번만 나가는 결제 =================
    * 따로 칸을 만들지 않고 '시작일 = 종료일'로 저장 (주기 값은 매월 그대로라 서버·캘린더 규칙이 그대로 통함).
    * 추가 창에선 '얼마나 자주'의 '한 번'(ONCE)으로 보이고, 저장할 때 시작일·종료일·결제일로 풀어 씀. */
@@ -1959,25 +1985,43 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
    * it.v[메모 칸]은 태그째 원본 그대로 둠 (되돌리기·내보내기·가져오기·목록 칸 고치기가 손 안 대도 태그를 지킴).
    * 화면용 it.memo는 태그를 뗀 글, it.unc = { a: 금액 미확정, d: 날짜 미확정 } (둘 다 아니면 null) */
   var UNC_RE = /^\[(금액|날짜|금액·날짜) 미확정\]\s*/;
+  /* ---------- 해지 기록 (메모 칸 맨 앞, 미확정 태그보다 앞) ----------
+   *   "[해지 2026-12-15]"              2026-12-15에 해지 (종료일 칸 = 마지막 결제일)
+   *   "[해지 2026-12-15 ~2028-06-01]"  해지 전 종료일이 날짜였으면 같이 적어 둠 (다시 살리면 그 날짜로)
+   *   "[해지 2026-12-15: 가격 올라서]"  해지할 때 적은 메모
+   * it.cx = { d: 해지한 날, end: 원래 종료일, note: 해지 메모 } (아니면 null) */
+  var CX_RE = /^\[해지 (\d{4}-\d{2}-\d{2})(?: ~(\d{4}-\d{2}-\d{2}))?(?:: ([^\]]*))?\]\s*/;
+  function cxTag(d, end, note) {
+    note = String(note == null ? '' : note).replace(/[\[\]\r\n]+/g, ' ').replace(/\s+/g, ' ').trim();
+    return '[해지 ' + d + (/^\d{4}-\d{2}-\d{2}$/.test(end || '') ? ' ~' + end : '') + (note ? ': ' + note : '') + ']';
+  }
   function memoFieldOf() { return S && S.meta && S.meta.fields ? S.meta.fields.filter(function (f) { return f.kind === 'memo'; })[0] : null; }
+  /** 메모 칸 → { a, d: 미확정, cx: 해지 기록, cxRaw: 해지 태그 글자 그대로, text: 태그 뗀 메모 } */
   function uncSplit(t) {
     t = String(t == null ? '' : t);
+    var c = CX_RE.exec(t), cx = null, cxRaw = '';
+    if (c) { cx = { d: c[1], end: c[2] || '', note: (c[3] || '').trim() }; cxRaw = c[0].trim(); t = t.slice(c[0].length); }
     var m = UNC_RE.exec(t);
-    return m ? { a: m[1] !== '날짜', d: m[1] !== '금액', text: t.slice(m[0].length).trim() } : { a: false, d: false, text: t };
+    var o = m ? { a: m[1] !== '날짜', d: m[1] !== '금액', text: t.slice(m[0].length).trim() } : { a: false, d: false, text: c ? t.trim() : t };
+    o.cx = cx; o.cxRaw = cxRaw;
+    return o;
   }
-  function uncJoin(a, d, text) {
+  /** cxRaw: 지킬 해지 태그 (없으면 '') */
+  function uncJoin(a, d, text, cxRaw) {
     var k = a && d ? '금액·날짜' : a ? '금액' : d ? '날짜' : '';
     text = String(text == null ? '' : text).trim();
-    return k ? '[' + k + ' 미확정]' + (text ? ' ' + text : '') : text;
+    var s = k ? '[' + k + ' 미확정]' + (text ? ' ' + text : '') : text;
+    return cxRaw ? cxRaw + (s ? ' ' + s : '') : s;
   }
   /** force: 메모 칸을 방금 바꿈 → 화면용 메모도 다시 씀 */
   function uncRead(it, force) {
     if (!it) return;
     var mf = memoFieldOf();
-    if (!mf || !it.v) { it.unc = null; return; }
+    if (!mf || !it.v) { it.unc = null; it.cx = null; return; }
     var x = uncSplit(it.v[mf.col]);
     it.unc = x.a || x.d ? { a: x.a, d: x.d } : null;
-    if (it.unc || force) it.memo = x.text;
+    it.cx = x.cx;
+    if (it.unc || it.cx || force) it.memo = x.text;
   }
   function uncFix(st) { (st && st.items || []).forEach(function (it) { if (!it.sep) uncRead(it); }); }
   function isUncA(it) { return !!(it && it.unc && it.unc.a); }
@@ -1990,6 +2034,53 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
       if (!isOnce(it) || oncePaid(it) || it.section !== 5) return;
       it.section = 1; it.status = '진행중'; it.next = it.start; it.nextText = it.start; it.checked = false;
     });
+  }
+  /* ================= 해지 =================
+   * 따로 칸 없이: 종료일 칸 = 마지막으로 낸 결제일, 메모 칸 맨 앞 = 해지 기록 태그(위 CX_RE). 서버는 그대로(v14).
+   * 서버 규칙 그대로 종료일까지의 결제는 달력·체크 기록에 남고, 그다음 결제부터 달력·합계·캘린더 일정에서 빠짐.
+   * 마지막 결제까지 끝난 해지 항목(cxGone)은 목록에서 빼고 마이 탭 '해지한 결제'에 모음. 다시 살리면 태그를 떼고 종료일을 원래대로. */
+  function isCx(it) { return !!(it && it.cx); }
+  function cxGone(it) { return isCx(it) && it.section === 5; }
+  function cxList() {
+    return items().filter(isCx).sort(function (a, b) { return a.cx.d < b.cx.d ? 1 : a.cx.d > b.cx.d ? -1 : a.name < b.name ? -1 : 1; });
+  }
+  /** 한 달로 치면 얼마 아끼는지 (3개월마다 → 3으로 나눔) */
+  function cxMonthly(it) { return it && it.amount != null ? Math.round(it.amount / (it.every || 1)) : 0; }
+  function canCx(it) {
+    return !!(it && !isCx(it) && !isOnce(it) && it.section !== 5 && it.day && memoFieldOf() && endFieldOf() && (it.next || it.paid));
+  }
+  /** 해지 창에서 고를 마지막 결제: 이번 달 앞 결제 하나, 이번 달 결제(있으면), 이번 달 뒤 결제 하나 */
+  function cxDues(it) {
+    var every = it.every || 1, day = it.day;
+    var anchor = it.next || (it.paid ? addMonths(it.paid, every, day) : '');
+    if (!anchor) return [];
+    var ms = monthStart(), me = monthEnd(), seq = [];
+    for (var k = -12; k <= 3; k++) {
+      var d = addMonths(anchor, k * every, day);
+      if (it.start && d < it.start) continue;
+      if (it.endDate && d > it.endDate) continue;
+      if (seq.indexOf(d) < 0) seq.push(d);
+    }
+    seq.sort();
+    var past = '', cur = '', next = '';
+    seq.forEach(function (d) { if (d < ms) past = d; else if (d <= me) { if (!cur) cur = d; } else if (!next) next = d; });
+    return [past, cur, next].filter(Boolean);
+  }
+  /** 처음 골라 둘 마지막 결제: 냈거나 지난 결제 중 가장 늦은 것 (이번 달 것을 냈으면 이번 달, 아니면 지난 것) */
+  function cxDefault(it, dues) {
+    var pick = '';
+    dues.forEach(function (d) { if ((it.paid && it.paid >= d) || d < today()) pick = d; });
+    return pick || dues[0] || '';
+  }
+  function cxPaid(it, d) { return !!(it.paid && it.paid >= d); }
+  /** 고른 날 결제가 아직 체크 전이면 해지하면서 냈다고 체크함 (마지막으로 낸 결제를 고른 거라서) */
+  function cxNeedCheck(it, d) { return !it.checked && it.next === d && d <= today() && !cxPaid(it, d); }
+  /** '12월 3일'. 오늘과 열한 달 넘게 떨어진 날만 '25년 12월 3일'처럼 연도를 붙임 (12월에 보는 다음 달 1월엔 안 붙음) */
+  function mdText(ds) {
+    var p = parse(ds), t = parse(today());
+    if (!p) return '';
+    var far = t && Math.abs((p.y * 12 + p.m) - (t.y * 12 + t.m)) >= 11;
+    return (far ? (p.y % 100) + '년 ' : '') + p.m + '월 ' + p.d + '일';
   }
   /** 같은 이름이 이미 있으면 '축의금 12/19'처럼 날짜를 붙임 (그래도 겹치면 그대로 둬서 원래 안내가 뜸) */
   function onceName(name, ds, it) {
@@ -2107,6 +2198,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
   }
   function hlMd(ds) { var p = parse(ds); return p ? p.m + '월 ' + p.d + '일' : ''; }
   function bdgHtml(it, due) {
+    if (isCx(it)) return BDG_CX;   // 해지한 결제: 마지막 결제까지 남은 것도, 지난 달력에 보이는 것도
     if (it.section === 5) return '';
     var h = isManual(it) ? BDG_MAN : '';
     if (isOnce(it)) return h + BDG_ONCE;
@@ -2334,7 +2426,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
     return { sort: /^(day|amt|name)$/.test(o.sort) ? o.sort : 'day', dir: o.dir === -1 ? -1 : 1, cat: '' };
   })();
   function listRows() {
-    var all = items(), byName = {};
+    var all = items().filter(function (x) { return !cxGone(x); }), byName = {};
     all.forEach(function (it) { byName[it.name] = it; });
     var shown = lv.cat ? all.filter(function (it) { return catKey(it) === lv.cat; }) : all;
     var inShown = {};
@@ -2463,7 +2555,9 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
         kl('얼마나 자주', esc(joinDot([isOnce(it) ? ONCE + ' (' + fmtDateP(it.start) + ')' : it.cycle, it.amtType === '변동' ? '변동 금액' : '']))) +
         kl('분류', esc(catText(it))) + kl('결제처', withCopy(it.vendor)) + kl('상위 항목', esc(it.parent)) +
         kl('기간', period) + kl('메모', withCopy(it.memo)) +
-        '<div class="tb"><button type="button" data-act="edit">수정</button></div></div>';
+        (isCx(it) ? kl('해지', esc(mdText(it.cx.d)) + ' · ' + esc(mdText(it.endDate)) + ' 결제가 마지막') : '') +
+        '<div class="tb"><button type="button" data-act="edit">수정</button>' +
+        (canCx(it) ? '<button type="button" data-act="cx">' + CX_SVG + '해지</button>' : isCx(it) ? '<button type="button" data-act="cxundo">해지 취소</button>' : '') + '</div></div>';
     }
     return h;
   }
@@ -2712,7 +2806,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
     if (firstRender) list.innerHTML = '';
     var before = {};
     for (var k in els) if (els[k].isConnected) before[k] = els[k].getBoundingClientRect().top;
-    var all = items(), counts = {};
+    var all = items().filter(function (x) { return !cxGone(x); }), counts = {};   // 해지하고 끝난 건 마이 탭 '해지한 결제'에
     all.forEach(function (it) { var c = catKey(it); counts[c] = (counts[c] || 0) + 1; });
     if (lv.cat && !counts[lv.cat]) lv.cat = '';   // 골라 보던 분류에 항목이 안 남았으면 전체로
     var rows = listRows();
@@ -2782,13 +2876,16 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
     all.forEach(function (it) {
       if (lv.cat && catKey(it) !== lv.cat) return;
       n2++;
-      if (typeof it.monthly === 'number' && (!it.status || it.status === '진행중') && !isOnce(it)) { avg += it.monthly; if (isUncA(it)) avgUnc = true; }
+      if (typeof it.monthly === 'number' && (!it.status || it.status === '진행중') && !isOnce(it) && !isCx(it)) { avg += it.monthly; if (isUncA(it)) avgUnc = true; }
     });
     var ct = (lv.cat ? esc(lv.cat) + ' ' : '') + n2 + '개' + (avg > 0 ? ' · 한 달 평균 <b' + (avgUnc ? ' class="unc"' : '') + '>' + won(avg) + '</b>' : '');
     var eb = $('editMode');
     if (eb) { eb.hidden = !rows.length; if (!rows.length && listEditing) { setListEditing(false); listHist(); } }
     var cEl = $('countTxt');
     if (cEl._html !== ct) { cEl.innerHTML = ct; cEl._html = ct; }
+    var nCx = cxList().length, lk = $('cxLink');
+    var lh = nCx ? '<button type="button" class="cxlink" id="cxGo">해지한 결제 ' + nCx + '개' + CV + '</button>' : '';
+    if (lk && lk._html !== lh) { lk.innerHTML = lh; lk._html = lh; var lg = $('cxGo'); if (lg) lg.onclick = goCx; }
     // 분류 알약: 두 가지 넘게 있을 때만
     var used = CATS.filter(function (c) { return counts[c.k]; });
     var fh = used.length > 1 ? '<button type="button" class="fc' + (lv.cat ? '' : ' on') + '" data-cat="">전체<small>' + all.length + '</small></button>' +
@@ -3128,11 +3225,12 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
   }
   /** 서버 답을 기다리지 않고 화면부터 바꿀 칸 (금액·결제일·시작일·결제 수단·상위 항목). 나머지는 서버 답이 오면 바뀜 */
   function setLocal(it, vals) {
-    var af = amtFieldOf(), df = dayFieldOf(), sf = startFieldOf(), mf = memoFieldOf(), memoHit = false;
+    var af = amtFieldOf(), df = dayFieldOf(), sf = startFieldOf(), mf = memoFieldOf(), ef = endFieldOf(), memoHit = false;
     for (var col in vals) {
       var v = vals[col] == null ? '' : vals[col], c = Number(col);
       if (it.v) it.v[col] = v;
       if (mf && c === mf.col) memoHit = true;
+      if (ef && c === ef.col) it.endDate = /^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? String(v) : '';
       if (af && c === af.col) it.amount = v === '' ? null : Number(v);
       else if (df && c === df.col) it.day = Number(v) || 0;
       else if (sf && c === sf.col) it.start = String(v);
@@ -3293,16 +3391,20 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
       when = uw(esc(fmtDate(it.next)), isUncD(it)) + ' 결제';
     } else if (it.nextText) when = esc(it.nextText);
     var meta = joinDot([when, esc(cycleShort(it)), it.amtType === '변동' ? '변동 금액' : '', it.last && !isOnce(it) ? '<span class="lastp">마지막 결제</span>' : '']);
+    var gone = cxGone(it);
+    if (gone) { pill = '<span class="pill cx">해지함</span>'; meta = esc(mdText(it.cx.d)) + ' 해지 · 마지막 결제 ' + esc(mdText(it.endDate)); }
     var dn = it.amount != null ? '<div class="dnum' + (isUncA(it) ? ' unc' : '') + '">' + esc(num(it.amount)) + '<small>원</small></div>' : '<div class="dnum none">금액 없음</div>';
     // 미확정이면 큰 금액 줄 오른쪽 빈자리에 '확정하기' (창 높이는 그대로)
-    var h = (it.unc && memoFieldOf() ? '<div class="dtop">' + dn + '<button class="uqb" type="button" id="dUnc">확정하기</button></div>' : dn) +
+    var h = (it.unc && memoFieldOf() && !gone ? '<div class="dtop">' + dn + '<button class="uqb" type="button" id="dUnc">확정하기</button></div>' : dn) +
       '<div class="dmeta">' + pill + (meta ? '<span>' + meta + '</span>' : '') + '</div>';
     if (it.next && !it.checked && payMode(it) === 'auto' && /자동이체/.test(String(it.method) + ' ' + (it.auto === 'O' ? '자동이체' : ''))) {
       var nd = parse(it.next), dw = new Date(nd.y, nd.m - 1, nd.d).getDay();
       var hn = S.holidays && S.holidays[it.next];
       if (dw === 0 || dw === 6 || hn) h += '<div class="tipline">' + esc(fmtDate(it.next)) + '은 ' + esc(hn || (dw === 0 ? '일요일' : '토요일')) + '이라 실제 출금은 다음 영업일일 수 있어요.</div>';
     }
-    if (isMissing(it)) {
+    if (gone) {   // 해지하고 마지막 결제까지 끝남: 냈어요 대신 다시 살리기
+      h += '<div class="btns"><button class="btn" type="button" id="dRevive">' + REVIVE_SVG + '다시 살리기</button><button class="btn side" type="button" id="dEdit">수정</button></div>';
+    } else if (isMissing(it)) {
       h += '<div class="btns"><button class="btn primary" type="button" id="dEdit">결제일 넣기</button></div>';
     } else {
       var hlb = hlBtnHtml(it);
@@ -3311,6 +3413,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
           : '<button class="btn primary" type="button" id="dPay">' + CHECK_SVG + '냈어요</button>') +
         '<button class="btn side' + (hlb ? ' s3' : '') + '" type="button" id="dEdit">수정</button>' + hlb + '</div>';
       if (hlPaid(it)) h += '<div class="tipline">형광펜 칠한 ' + hlMd(hlOf(it.name).d) + ' 결제가 냈다고 체크됐어요. 실제로 나갔으면 형광펜을 지워 주세요.</div>';
+      if (isCx(it)) h += '<div class="tipline">' + esc(mdText(it.cx.d)) + '에 해지했어요. ' + esc(mdText(it.endDate)) + ' 결제가 마지막이에요.</div>';
     }
     var acct = String(it.account || '').trim();
     var linked = acct ? accMemo(acct) : '';
@@ -3324,7 +3427,9 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
       kv('분류', esc(catText(it))),
       it.parent ? kv('상위 항목', esc(it.parent)) : '',
       period ? kv('기간', period) : '',
+      isCx(it) ? kv('해지', esc(fmtDateP(it.cx.d)), it.cx.note ? esc(it.cx.note) : '') : '',
       isOnce(it) ? ''
+        : isCx(it) ? (it.amount != null ? kv('아끼는 돈', '한 달 ' + esc(won(cxMonthly(it))), '1년 ' + esc(won(cxMonthly(it) * 12))) : '')
         : (it.every || 1) > 1
         ? kv('한 달로 치면', it.monthlyText ? esc(it.monthlyText) + '원' : '-', it.y12Text ? '1년 ' + esc(it.y12Text) + '원' : '')
         : (it.y12Text ? kv('1년으로 치면', esc(it.y12Text) + '원') : ''),
@@ -3339,7 +3444,10 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
       });
       h += '</div>';
     }
-    h += '<button class="del" type="button" id="dDel">이 항목 삭제</button>';
+    // 맨 아래 한 줄: 해지(옅은 빨강 단추) + 삭제(글자). 한 줄에 같이 둬서 창 높이는 그대로
+    var cxBtn = canCx(it) ? '<button class="cxb" type="button" id="dCx">' + CX_SVG + '해지하기</button>'
+      : isCx(it) && !gone ? '<button class="cxb back" type="button" id="dCxUndo">' + REVIVE_SVG + '해지 취소하기</button>' : '';
+    h += cxBtn ? '<div class="dfoot">' + cxBtn + '<button class="del" type="button" id="dDel">이 항목 삭제</button></div>' : '<button class="del" type="button" id="dDel">이 항목 삭제</button>';
     if (refresh && sheetMode === 'item') { var tp = $('sheetBody').scrollTop; $('sheetBody').innerHTML = h; $('sheetBody').scrollTop = tp; }
     else openSheet(it.name, h, 'item');
     if (hlOf(it.name)) $('sheetTitle').innerHTML = '<span class="hlt">' + esc(it.name) + '</span>'; else $('sheetTitle').textContent = it.name;
@@ -3351,6 +3459,9 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
     if (hb) hb.onclick = function () { hlToggle(name); };
     var ub = $('dUnc');
     if (ub) ub.onclick = function () { openUnc(it.name, function () { openItem(it.name); }); };
+    var cb = $('dCx');
+    if (cb) cb.onclick = function () { openCancel(it.name, function () { openItem(it.name); }); };
+    ['dRevive', 'dCxUndo'].forEach(function (id) { var b = $(id); if (b) b.onclick = function () { cxRevive(it.name); }; });
     var sure = false;
     $('dDel').onclick = function () {
       if (!sure) { sure = true; this.textContent = '한 번 더 누르면 삭제돼요'; return; }
@@ -3405,12 +3516,138 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
       setTimeout(function () { var b = $('dayBtn'); if (b && sheetMode === 'edit') b.click(); }, 60);
     };
   }
+  /* ---------- 해지 창 ----------
+   * 목록 펼친 줄 '해지', 항목 창 '해지하기'. 마지막으로 낸 결제(지난·이번·다음 결제일 중)를 고르고 메모(선택)를 적음 */
+  function openCancel(name, back) {
+    var it = findItem(name);
+    if (!it || !canCx(it)) return;
+    var dues = cxDues(it);
+    if (!dues.length) return;
+    var sel = cxDefault(it, dues);
+    openName = name;
+    var stOf = function (d) { return cxPaid(it, d) ? '냈어요' : d < today() ? '체크 전' : d === today() ? '오늘' : '예정'; };
+    var h = '<div class="tip cxtip">마지막으로 낸 결제를 골라 주세요. 그 결제까지는 달력과 체크 기록이 그대로 남고, 다음 결제부터 달력·목록·합계에서 빠져요.</div>' +
+      '<div class="fld"><label>마지막 결제</label><div class="seg cxd" id="cxDues">' +
+      dues.map(function (d) { return '<button type="button" data-d="' + d + '"' + (d === sel ? ' class="on"' : '') + '><b>' + esc(mdText(d)) + '</b><small>' + stOf(d) + '</small></button>'; }).join('') +
+      '</div></div>' +
+      '<div class="tipline cxsum" id="cxSum"></div>' +
+      '<div class="fld"><label for="cxNote">메모 (선택)</label><input type="text" id="cxNote" maxlength="40" placeholder="예: 가격 올라서, 앱에서 해지함" autocomplete="off" enterkeyhint="done"></div>';
+    openSheet(name + ' 해지', h, 'cancel', back || null, '<button class="btn primary" type="button" id="cxOk">해지하기</button><button type="button" class="txtbtn" id="cxNo">닫기</button>');
+    var sum = function () {
+      var after = addMonths(sel, it.every || 1, it.day), m = cxMonthly(it);
+      var t = '<b>' + esc(mdText(after)) + '</b> 결제부터 빠져요' + (m ? '<br>한 달 <b>' + esc(won(m)) + '</b> 아껴요' : '');
+      if (cxNeedCheck(it, sel)) t += '<br>' + esc(mdText(sel)) + ' 결제는 냈다고 체크해요.';
+      else if (sel >= today() && !cxPaid(it, sel)) t += '<br>' + esc(mdText(sel)) + ' 결제까지는 목록에 남아요.';
+      $('cxSum').innerHTML = t;
+    };
+    sum();
+    $('cxDues').querySelectorAll('button').forEach(function (b) {
+      b.onclick = function () {
+        sel = b.getAttribute('data-d');
+        $('cxDues').querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); });
+        sum();
+      };
+    });
+    var note = $('cxNote');
+    note.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); note.blur(); } });
+    $('cxOk').onclick = function () { cxDo(name, sel, note.value); };
+    $('cxNo').onclick = function () { closeSheet(); };
+  }
+  /** 해지·다시 살리기 전 화면 값 (되돌리기 때 서버 답을 기다리지 않고 바로 돌려놓음) */
+  var CX_KEYS = ['next', 'nextText', 'section', 'status', 'last', 'checked', 'paid', 'prev', 'af', 'endDate'];
+  function cxSnap(it) { var o = {}; CX_KEYS.forEach(function (k) { o[k] = it[k]; }); return o; }
+  function cxPut(name, o) { var it = findItem(name); if (it && o) CX_KEYS.forEach(function (k) { it[k] = o[k]; }); }
+  /** 해지: 종료일 = 마지막 결제일, 메모 앞에 해지 기록. 고른 결제가 체크 전이면 냈다고 체크도. 알림의 되돌리기로 전부 원래대로 */
+  function cxDo(name, d, note) {
+    var it = findItem(name), mf = memoFieldOf(), ef = endFieldOf();
+    if (!it || !mf || !ef || !d) { closeSheet(); return; }
+    var x = uncSplit(it.v[mf.col]);
+    var vals = {};
+    vals[ef.col] = d;
+    vals[mf.col] = uncJoin(x.a, x.d, x.text, cxTag(today(), it.endDate, note));
+    var old = prevVals(it, vals), snap = cxSnap(it);
+    var chk = cxNeedCheck(it, d), hl = hlOf(name), hlOff = !!(hl && hl.d > d);
+    buzz();
+    closeSheet();
+    if (openRow === name) openRow = null;
+    if (chk) { it.prev = it.paid || '-'; it.paid = d; it.checked = true; }
+    setLocal(it, vals);
+    if (d < today() || !it.next || it.next > d || cxPaid(it, d)) { it.next = ''; it.nextText = '남은 결제 없음'; it.section = 5; it.status = d < today() ? '종료' : '완료'; it.last = false; }
+    else it.last = it.next === d;
+    if (hlOff) hlSet(name, null);   // 빠지는 결제에 칠해 둔 형광펜은 지움
+    it.af = afOf(it, S.sort);
+    renderAll();
+    if (chk) { var m = {}; m[name] = true; enqueue({ type: 'checks', map: m }); }
+    enqueue({ type: 'save', oldName: name, vals: vals, onDone: function (res) {
+      if (!res.ok) return;
+      var gone = cxGone(findItem(res.name) || it);
+      undoToast(name + ' 해지했어요\n' + (gone ? '마이 탭 \'해지한 결제\'로 옮겼어요' : mdText(d) + ' 결제가 마지막이에요'), function () {
+        cxPut(res.name, snap);
+        undoSaves([{ name: res.name, old: old }], name + ' 해지를 취소했어요');
+        if (chk) { var m2 = {}; m2[res.name] = false; enqueue({ type: 'checks', map: m2 }); }
+        if (hlOff) hlSet(res.name, hl);
+        renderAll();
+      }, 8000);
+    } });
+  }
+  /** 다시 살리기(해지 취소): 해지 기록을 떼고 종료일을 원래대로 */
+  function cxRevive(name) {
+    var it = findItem(name), mf = memoFieldOf(), ef = endFieldOf();
+    if (!it || !mf || !ef) return;
+    var x = uncSplit(it.v[mf.col]);
+    if (!x.cx) return;
+    var vals = {};
+    vals[ef.col] = x.cx.end || '무기한';
+    vals[mf.col] = uncJoin(x.a, x.d, x.text, '');
+    var old = prevVals(it, vals), snap = cxSnap(it), was = cxGone(it);
+    buzz();
+    closeSheet();
+    setLocal(it, vals);
+    if (it.section === 5) {
+      var nx = it.paid ? addMonths(it.paid, it.every || 1, it.day) : '';
+      it.next = nx; it.nextText = nx; it.status = '진행중';
+      it.section = it.checked || (nx && nx > monthEnd()) ? 3 : 1;
+    }
+    it.last = false;
+    it.af = afOf(it, S.sort);
+    renderAll();
+    enqueue({ type: 'save', oldName: name, vals: vals, onDone: function (res) {
+      if (!res.ok) return;
+      setTimeout(function () { flash(res.name); }, 400);
+      undoToast(name + (was ? ' 다시 살렸어요\n고정비 목록으로 돌아왔어요' : ' 해지를 취소했어요'), function () {
+        cxPut(res.name, snap);
+        undoSaves([{ name: res.name, old: old }], name + ' 다시 해지했어요');
+      }, 8000);
+    } });
+  }
+  /** 목록 아래 '해지한 결제 N개' → 마이 탭의 그 칸으로 */
+  function goCx() {
+    setTab('my', 'r');
+    setTimeout(function () { var e = $('mCxL'); if (e) window.scrollTo(0, Math.max(0, e.getBoundingClientRect().top + window.scrollY - 64)); }, 60);
+  }
+  /** 마이 탭 '해지한 결제' 칸 */
+  function cxMyHtml() {
+    var L = cxList();
+    if (!L.length) return '<div class="glabel" id="mCxL">해지한 결제</div><div class="tip">아직 없어요. 고정비 목록에서 결제를 펼쳐 \'해지\'를 누르면 여기로 옮겨요.</div>';
+    var tot = 0;
+    L.forEach(function (it) { tot += cxMonthly(it); });
+    return '<div class="glabel" id="mCxL">해지한 결제</div><div class="grp" id="mCx">' +
+      '<div class="li cxsum"><span class="tx"><b>한 달에 아끼는 돈</b><small>1년이면 ' + esc(won(tot * 12)) + '</small></span><span class="r">' + esc(won(tot)) + '</span></div>' +
+      L.map(function (it) {
+        var nb = function (x) { return x.replace(/ /g, '\u00a0'); };   // 줄이 바뀌면 ' · ' 자리에서만
+        var sub = nb(mdText(it.cx.d) + ' 해지') + ' · ' + nb(cxGone(it) ? '마지막 결제 ' + mdText(it.endDate) : mdText(it.endDate) + ' 결제가 마지막');
+        return '<button class="li" type="button" data-cxopen="' + esc(it.name) + '"><span class="tx"><b>' + esc(it.name) + '</b><small>' + esc(sub) + '</small></span>' +
+          '<span class="r">' + (it.amount != null ? '월 ' + esc(won(cxMonthly(it))) : '금액 없음') + '</span>' + CV + '</button>';
+      }).join('') + '</div>' +
+      '<div class="tip">누르면 해지 기록을 보고 다시 살릴 수 있어요. 해지 전 결제는 결제 달력에 그대로 있어요.</div>';
+  }
   /** 확정: 메모 태그를 떼고(+ 금액이 바뀌었으면 금액도) 한 번에 저장. 알림의 되돌리기로 둘 다 원래대로 */
   function uncConfirm(name, amt, back) {
     var it = findItem(name), mf = memoFieldOf(), af = amtFieldOf();
     if (!it || !mf) { closeSheet(); return; }
     var vals = {};
-    vals[mf.col] = uncSplit(it.v[mf.col]).text;
+    var ux = uncSplit(it.v[mf.col]);
+    vals[mf.col] = uncJoin(false, false, ux.text, ux.cxRaw);   // 해지 기록은 지킴
     if (af && amt && amt !== (it.amount != null ? String(it.amount) : '')) vals[af.col] = amt;   // 비워 두면 지금 금액 그대로
     var old = prevVals(it, vals);
     uncAfter = null;
@@ -4443,7 +4680,11 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
       }
     } else if (it && isOnce(it) && enF && stF && vals[enF.col] === vals[stF.col]) vals[enF.col] = '무기한';   // 한 번 → 매월 등으로 바꾸면 끝나는 날 없이
     var mfU = memoFieldOf();
-    if (mfU && ($('uqA') || $('uqD')) && vals.hasOwnProperty(mfU.col)) vals[mfU.col] = uncJoin(uqOn('uqA'), uqOn('uqD'), vals[mfU.col]);
+    if (mfU && vals.hasOwnProperty(mfU.col)) {
+      var ox = it && it.v ? uncSplit(it.v[mfU.col]) : null;   // 해지 기록은 메모 칸에 안 보이니 그대로 붙여 지킴
+      if ($('uqA') || $('uqD')) vals[mfU.col] = uncJoin(uqOn('uqA'), uqOn('uqD'), vals[mfU.col], ox && ox.cxRaw);
+      else if (ox && ox.cxRaw) vals[mfU.col] = uncJoin(ox.a, ox.d, vals[mfU.col], ox.cxRaw);
+    }
     var name = vals[S.meta.nameCol];
     if (name) {
       var dup = items().some(function (x) { return x.name === name && (!it || x.name !== it.name); });
@@ -4597,6 +4838,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
         '<button class="li" type="button" id="mAuto"><span class="tx"><b>자동이체 자동 체크</b><small>자동이체 항목은 결제일 다음 날 낸 걸로 체크해요</small></span><span class="switch' + (opt('auto') ? ' on' : '') + '"></span></button>' +
         '</div>' + (opt('auto') ? '<div class="tip">결제일이 주말·공휴일이면 다음 영업일까지 기다려요. 대상은 내는 방법이 \'자동으로 나가요\'이거나, 비어 있고 결제 방식이 자동이체인 항목이에요. ' +
         '돈이 안 나갔으면 체크를 풀어 주세요. 푼 건 다시 체크하지 않아요.</div>' : '') : '') +
+      cxMyHtml() +
       '<div class="glabel">관리</div><div class="grp">' +
       '<button class="li" type="button" id="mAcc"><span>결제 수단</span><span class="r">' + (S.accounts ? (S.accounts.length ? esc(S.accounts.length + '개') : '아직 없음') : '') + '</span>' + CV + '</button>' +
       (autoFieldOf() && items().length ? '<button class="li" type="button" id="mPay"><span>자동·직접 정하기</span><span class="r">' + esc(payModeSummary()) + '</span>' + CV + '</button>' : '') +
@@ -4639,6 +4881,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
     var mx = $('mExport'); if (mx) mx.onclick = exportList;
     var mi = $('mImport'); if (mi) mi.onclick = pickImport;
     $('mAcc').onclick = function () { openAccounts(false, null); };
+    root.querySelectorAll('[data-cxopen]').forEach(function (b) { b.onclick = function () { openItem(b.getAttribute('data-cxopen')); }; });
     var mp = $('mPay'); if (mp) mp.onclick = openPayModes;
     var ms = $('mShare'); if (ms) ms.onclick = function () { openShare(false); };
     var mv = $('mMove'); if (mv) mv.onclick = function () { moveToApp(mv); };
@@ -5394,6 +5637,8 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
       else { openRow = openRow === name ? null : name; renderList(); listHist(); }
     }
     else if (act === 'edit') openEdit(name);
+    else if (act === 'cx') openCancel(name);
+    else if (act === 'cxundo') cxRevive(name);
     else {
       var it = findItem(name);
       if (it && isMissing(it)) openEdit(name); else openItem(name, false, row.getAttribute('data-due') || '');

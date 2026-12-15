@@ -3671,6 +3671,156 @@ t('rt-cal', async () => {
   }
 });
 
+/* ====================== 해지 (2026-12-15, 서버 그대로 v14) ======================
+ * 종료일 칸 = 마지막 결제일, 메모 칸 맨 앞 = "[해지 날짜(: 메모)]". 마지막 결제까지 끝나면 목록에서 빠지고 마이 탭 '해지한 결제'로 */
+const CXLIFE = Object.assign({}, LIFE, { now: '2026-12-15T21:00' });
+const cxOpenRow = async (p, name) => { await p.click('.tabbar [data-tab="list"]'); await sleep(p, 450); await p.click('#list .row.tr[data-name="' + name + '"] .nmc'); await sleep(p, 400); };
+const cxSheet = (p) => p.evaluate(() => ({ title: document.getElementById('sheetTitle').textContent, chips: [...document.querySelectorAll('#cxDues button')].map((b) => b.querySelector('b').textContent + '|' + b.querySelector('small').textContent + (b.classList.contains('on') ? '*' : '')), sum: document.getElementById('cxSum').innerText, cut: [...document.querySelectorAll('#cxDues b, #cxDues small, #sheetFoot button')].filter((e) => e.scrollWidth > e.clientWidth + 1).length }));
+const listNames = (p) => p.evaluate(() => [...document.querySelectorAll('#list .row.tr[data-name]')].map((r) => r.getAttribute('data-name')));
+t('cancel-flow', async () => {
+  const h = await H.open(CXLIFE); const p = h.page;
+  await sleep(p, 1300);
+  await cxOpenRow(p, '넷플릭스');
+  const g = await p.evaluate(() => {
+    const r = (e) => e.getBoundingClientRect();
+    const e = document.querySelector('#list .row.tr.open [data-act="edit"]'), c = document.querySelector('#list .row.tr.open [data-act="cx"]');
+    return { has: !!c, txt: c && c.textContent, sameH: c && Math.abs(r(c).height - r(e).height) < 1, h: c && Math.round(r(c).height), gap: c && Math.round(r(c).left - r(e).right), bg: c && getComputedStyle(c).backgroundColor };
+  });
+  ok(g.has && g.txt === '해지' && g.sameH && g.h >= 44 && g.gap >= 8, '목록 펼친 줄 "수정" 옆 "해지" 단추 (같은 높이 44px, 8px 띄움) ' + JSON.stringify(g));
+  await p.click('#list .row.tr.open [data-act="cx"]'); await sleep(p, 450);
+  let sh = await cxSheet(p);
+  ok(sh.title === '넷플릭스 해지' && sh.chips.join() === '11월 3일|냈어요,12월 3일|체크 전*,1월 3일|예정', '해지 창: 지난·이번·다음 결제, 이번 달 것이 지났으니 12월 3일 골라 둠 ' + JSON.stringify(sh.chips));
+  ok(/1월 3일 결제부터 빠져요/.test(sh.sum) && /한 달 17,000원 아껴요/.test(sh.sum) && /12월 3일 결제는 냈다고 체크해요/.test(sh.sum) && sh.cut === 0, '요약: 빠지는 달·아끼는 돈·체크 안내, 글자 안 잘림 ' + JSON.stringify(sh.sum));
+  await p.click('#cxDues button:nth-child(1)'); await sleep(p, 100);
+  sh = await cxSheet(p);
+  ok(/12월 3일 결제부터 빠져요/.test(sh.sum) && !/체크해요/.test(sh.sum), '11월 3일 고르면 12월 3일부터 빠짐, 체크 안내 없음');
+  await p.click('#cxDues button:nth-child(2)'); await sleep(p, 100);
+  await p.fill('#cxNote', '가격 올라서 [앱]');
+  await p.click('#cxOk'); await h.idle(1200);
+  let it = srvItem(h, '넷플릭스');
+  ok(it.memo === '[해지 2026-12-15: 가격 올라서 앱]' && it.endDate === '2026-12-03' && it.paid === '2026-12-03' && it.section === 5, '저장: 메모 태그(괄호는 뺌)·종료일 12/3·12/3 냈다고 체크·끝남 ' + JSON.stringify([it.memo, it.endDate, it.paid, it.section]));
+  ok(!(await listNames(p)).includes('넷플릭스') && /^14개/.test(await p.textContent('#countTxt')), '목록에서 빠지고 14개 ' + await p.textContent('#countTxt'));
+  ok((await p.textContent('#cxGo')) === '해지한 결제 1개', '목록 아래 "해지한 결제 1개"');
+  ok(/넷플릭스 해지했어요\n마이 탭 '해지한 결제'로 옮겼어요/.test(await h.toast()), '알림 + 되돌리기');
+  // 되돌리기 → 해지 전으로 (체크도 풂)
+  await p.click('#toastBtn'); await h.idle(1500);
+  it = srvItem(h, '넷플릭스');
+  ok(it.memo === '' && it.endDate === '' && it.endText === '무기한' && it.paid === '2026-11-03' && it.section === 1, '되돌리기 → 메모·종료일·체크 원래대로 ' + JSON.stringify([it.memo, it.endDate, it.endText, it.paid, it.section]));
+  ok((await listNames(p)).includes('넷플릭스') && !(await p.$('#cxGo')), '목록에 다시 보이고 "해지한 결제" 줄 없음');
+  // 항목 창(달력)에서 해지: 맨 아래 '해지하기'
+  await goCal(p);
+  await p.click('#cal [data-day="2026-12-03"]'); await sleep(p, 350);
+  await p.click('#home .row[data-name="넷플릭스"] .rb'); await sleep(p, 450);
+  const f = await p.evaluate(() => { const c = document.getElementById('dCx'), d = document.getElementById('dDel'), r = (e) => e.getBoundingClientRect(); return { c: !!c && c.textContent, same: !!c && Math.abs((r(c).top + r(c).bottom) / 2 - (r(d).top + r(d).bottom) / 2) < 2, h: c && Math.round(r(c).height) }; });
+  ok(f.c === '해지하기' && f.same && f.h >= 44, '항목 창 맨 아래: "해지하기"가 "이 항목 삭제"와 한 줄 ' + JSON.stringify(f));
+  await p.click('#dCx'); await sleep(p, 450);
+  ok(await p.evaluate(() => !document.getElementById('sheetBack').hidden), '항목 창에서 열면 뒤로 단추');
+  await p.evaluate(() => history.back()); await sleep(p, 450);
+  ok((await p.textContent('#sheetTitle')) === '넷플릭스' && await sheetOn(p), '뒤로 가기 → 항목 창으로');
+  await p.click('#dCx'); await sleep(p, 450);
+  await p.click('#cxOk'); await h.idle(1500);
+  it = srvItem(h, '넷플릭스');
+  ok(it.memo === '[해지 2026-12-15]' && it.section === 5, '메모 없이 해지 ' + JSON.stringify(it.memo));
+  // 달력: 12월 3일엔 낸 것으로 남고(해지 표시), 1월부터 없음
+  const day3 = await p.evaluate(() => [...document.querySelectorAll('#home .row[data-name="넷플릭스"]')].map((r) => r.className + '|' + r.querySelector('.bdg').textContent));
+  ok(day3.length === 1 && /checked/.test(day3[0]) && /해지$/.test(day3[0]), '12월 3일: 낸 걸로 남고 "해지" 표시 ' + JSON.stringify(day3));
+  await p.click('#calNext'); await sleep(p, 400);
+  ok(!(await p.evaluate(() => [...document.querySelectorAll('#home .row')].some((r) => r.getAttribute('data-name') === '넷플릭스'))), '1월 목록에 없음');
+  await p.click('#calPrev'); await sleep(p, 300); await p.click('#calPrev'); await sleep(p, 400);
+  ok(await p.evaluate(() => [...document.querySelectorAll('#home .row')].some((r) => r.getAttribute('data-name') === '넷플릭스' && /checked/.test(r.className))), '11월엔 그대로 낸 걸로');
+  await h.idle(2500);
+  const ev = h.gas.events(h.email).filter((e) => /넷플릭스/.test(e.title) && e.start.toISOString() >= '2027');
+  ok(ev.length === 0, '구글 캘린더: 1월부터 넷플릭스 일정 지움 (' + ev.length + ')');
+  // 마이 탭 '해지한 결제' → 다시 살리기
+  await openMy(p);
+  const my = await p.evaluate(() => { const g = document.getElementById('mCx'); return g && [...g.querySelectorAll('.li')].map((l) => l.innerText.replace(/\s+/g, ' ').trim()); });
+  ok(my && my[0] === '한 달에 아끼는 돈 1년이면 204,000원 17,000원' && my[1] === '넷플릭스 12월 15일 해지 · 마지막 결제 12월 3일 월 17,000원', '마이 탭 해지한 결제: 아끼는 돈 + 해지일·마지막 결제 ' + JSON.stringify(my));
+  await p.click('[data-cxopen="넷플릭스"]'); await sleep(p, 450);
+  const gs = await p.evaluate(() => ({ pill: document.querySelector('.dmeta .pill').textContent, pay: !!document.getElementById('dPay'), rv: !!document.getElementById('dRevive'), cx: !!document.getElementById('dCx'), kv: [...document.querySelectorAll('#sheetBody .kv')].map((k) => k.innerText.replace(/\s+/g, ' ')).filter((x) => /^(해지|아끼는 돈|기간)/.test(x)) }));
+  ok(gs.pill === '해지함' && !gs.pay && gs.rv && !gs.cx && gs.kv.join('/') === '기간 10월 3일 (토) ~ 12월 3일 (목)/해지 12월 15일 (화)/아끼는 돈 한 달 17,000원 1년 204,000원', '해지한 항목 창: 해지함·다시 살리기, 냈어요 없음 ' + JSON.stringify(gs));
+  await p.click('#dRevive'); await h.idle(1500);
+  it = srvItem(h, '넷플릭스');
+  ok(it.memo === '' && it.endDate === '' && it.endText === '무기한' && it.section !== 5 && it.paid === '2026-12-03', '다시 살리기: 태그 떼고 무기한, 체크 기록은 그대로 ' + JSON.stringify([it.memo, it.endText, it.section, it.paid]));
+  ok(/아직 없어요/.test(await p.textContent('#my')) && /넷플릭스 다시 살렸어요/.test(await h.toast()), '마이 탭 "아직 없어요" + 알림');
+  ok(realErrors(h).length === 0, '화면 오류 0건 ' + JSON.stringify(realErrors(h)));
+  await h.close();
+});
+t('cancel-pending-memo', async () => {
+  const h = await H.open(CXLIFE); const p = h.page;
+  await sleep(p, 1300);
+  // 다음 결제까지 내고 끝내기: 목록에 남고 '해지' 표시
+  await p.click('#home .row[data-name="월세"] .rb'); await sleep(p, 450);
+  await p.click('#dCx'); await sleep(p, 450);
+  await p.click('#cxDues button:nth-child(2)'); await sleep(p, 100);
+  ok(/12월 25일 결제까지는 목록에 남아요/.test((await cxSheet(p)).sum), '앞으로 낼 결제를 고르면 "그 결제까지는 목록에 남아요"');
+  await p.click('#cxOk'); await h.idle(1300);
+  let it = srvItem(h, '월세');
+  ok(it.memo === '[해지 2026-12-15] 계약 만료 2027-08-24' && it.endDate === '2026-12-25' && it.section === 1 && it.paid === '2026-10-25', '해지 태그 + 원래 메모 그대로, 아직 진행 중 ' + JSON.stringify([it.memo, it.endDate, it.section, it.paid]));
+  await cxOpenRow(p, '월세');
+  const lr = await p.evaluate(() => { const r = document.querySelector('#list .row.tr[data-name="월세"]'); return { bdg: [...r.querySelectorAll('.bdg')].map((b) => b.textContent).join(), undo: !!r.querySelector('[data-act="cxundo"]'), cx: !!r.querySelector('[data-act="cx"]'), kl: [...r.querySelectorAll('.kl')].map((k) => k.innerText.replace(/\s+/g, ' ')).find((x) => /^해지/.test(x)) }; });
+  ok(lr.bdg === '해지' && lr.undo && !lr.cx && lr.kl === '해지 12월 15일 · 12월 25일 결제가 마지막', '목록: "해지" 표시, 펼치면 해지 줄 + "해지 취소" ' + JSON.stringify(lr));
+  ok(/^15개/.test(await p.textContent('#countTxt')) && !/650,000/.test(await p.textContent('#countTxt')), '목록 개수엔 남고 한 달 평균엔 안 들어감 ' + await p.textContent('#countTxt'));
+  // 수정 창: 메모 칸엔 태그 안 보이고, 고쳐도·미확정 켜도 해지 기록 유지
+  await p.click('#list .row.tr.open [data-act="edit"]'); await sleep(p, 500);
+  await p.click('#moreBtn'); await sleep(p, 250);
+  ok((await p.inputValue('#sheetBody textarea')) === '계약 만료 2027-08-24', '수정 창 메모 칸엔 태그 없음');
+  await p.fill('#sheetBody textarea', '계약 만료 2027-08-24, 이사'); await p.click('#uqA'); await sleep(p, 100);
+  await p.click('#saveBtn'); await h.idle(1200);
+  it = srvItem(h, '월세');
+  ok(it.memo === '[해지 2026-12-15] [금액 미확정] 계약 만료 2027-08-24, 이사' && it.endDate === '2026-12-25', '고쳐도 해지 태그 맨 앞에 그대로 + 미확정 ' + JSON.stringify(it.memo));
+  await goCal(p); await p.click('#home .row[data-name="월세"] .rb'); await sleep(p, 450);
+  const s1 = await p.evaluate(() => ({ unc: !!document.getElementById('dUnc'), undo: document.getElementById('dCxUndo') && document.getElementById('dCxUndo').textContent, tip: [...document.querySelectorAll('#sheetBody .tipline')].map((x) => x.textContent).join('|'), memo: [...document.querySelectorAll('#sheetBody .kv')].map((k) => k.textContent).find((x) => /^메모/.test(x)) }));
+  ok(s1.unc && s1.undo === '해지 취소하기' && /12월 15일에 해지했어요\. 12월 25일 결제가 마지막이에요/.test(s1.tip) && s1.memo === '메모계약 만료 2027-08-24, 이사', '항목 창: 확정하기·해지 안내·"해지 취소하기", 메모엔 태그 없음 ' + JSON.stringify(s1));
+  // 확정해도 해지 기록 유지
+  await p.click('#dUnc'); await sleep(p, 400); await p.click('#uqOk'); await h.idle(1200);
+  it = srvItem(h, '월세');
+  ok(it.memo === '[해지 2026-12-15] 계약 만료 2027-08-24, 이사', '미확정 확정해도 해지 태그 그대로 ' + JSON.stringify(it.memo));
+  // 해지 취소 (확정하면 항목 창으로 돌아옴)
+  ok((await p.textContent('#sheetTitle')) === '월세' && !!(await p.$('#dCxUndo')), '확정 뒤 항목 창으로 돌아옴');
+  await p.click('#dCxUndo'); await h.idle(1300);
+  it = srvItem(h, '월세');
+  ok(it.memo === '계약 만료 2027-08-24, 이사' && it.endText === '무기한', '해지 취소: 태그만 떼고 무기한 ' + JSON.stringify([it.memo, it.endText]));
+  // 원래 종료일이 있던 항목: 다시 살리면 그 날짜로
+  await cxOpenRow(p, '청년 적금');
+  await p.click('#list .row.tr.open [data-act="cx"]'); await sleep(p, 450);
+  await p.click('#cxOk'); await h.idle(1300);
+  it = srvItem(h, '청년 적금');
+  ok(/^\[해지 2026-12-15 ~2028-06-01\]$/.test(it.memo) && it.section === 5, '원래 종료일을 태그에 같이 적음 ' + JSON.stringify(it.memo));
+  await openMy(p);
+  await p.click('[data-cxopen="청년 적금"]'); await sleep(p, 450);
+  await p.click('#dRevive'); await h.idle(1300);
+  it = srvItem(h, '청년 적금');
+  ok(it.memo === '' && it.endDate === '2028-06-01', '다시 살리면 원래 종료일 2028-06-01 ' + JSON.stringify([it.memo, it.endDate]));
+  // '한 번' 결제·끝난 항목엔 해지 단추 없음
+  await cxOpenRow(p, '정수기 렌탈');
+  ok(!!(await p.$('#list .row.tr.open [data-act="cx"]')), '종료일 있는 진행 중 항목엔 해지 단추 있음');
+  ok(realErrors(h).length === 0, '화면 오류 0건 ' + JSON.stringify(realErrors(h)));
+  await h.close();
+});
+t('cancel-320-dark', async () => {
+  for (const [vp, dark] of [[SMALL, false], [VP, true]]) {
+    const tag = vp.width + (dark ? ' 다크' : '');
+    const h = await H.open(Object.assign({}, CXLIFE, { viewport: vp, dark })); const p = h.page;
+    await sleep(p, 1300);
+    await cxOpenRow(p, '쿠팡 와우 멤버십');
+    const fit = await p.evaluate(() => { const r = document.querySelector('#list .row.tr.open'), tb = r.querySelector('.tb'), c = r.querySelector('[data-act="cx"]'); return c.getBoundingClientRect().right <= r.getBoundingClientRect().right && tb.scrollWidth <= tb.clientWidth + 1; });
+    ok(fit, tag + ' 목록: 해지 단추가 줄 안에');
+    await p.click('#list .row.tr.open [data-act="cx"]'); await sleep(p, 450);
+    const sh = await cxSheet(p);
+    const ov = await p.evaluate(() => { const b = document.getElementById('sheetBody'); return b.scrollHeight - b.clientHeight; });
+    ok(sh.cut === 0 && ov <= 0 && (await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0, tag + ' 해지 창: 글자 안 잘리고 스크롤 없이 한 화면 (' + ov + 'px)');
+    if (vp === SMALL) await h.shot('t-cancel-sheet-320'); else await h.shot('t-cancel-sheet-dark');
+    await p.click('#cxOk'); await h.idle(1300);
+    await openMy(p);
+    await p.evaluate(() => { const e = document.getElementById('mCxL'); window.scrollTo(0, e.getBoundingClientRect().top + scrollY - 70); }); await sleep(p, 200);
+    const cut = await p.evaluate(() => [...document.querySelectorAll('#mCx .li .r, #mCx .li .tx b')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
+    ok(cut.length === 0, tag + ' 마이 탭 해지한 결제 글자 안 잘림 ' + JSON.stringify(cut));
+    await h.shot('t-cancel-my-' + vp.width + (dark ? '-dark' : ''));
+    ok(realErrors(h).length === 0, tag + ' 화면 오류 0건 ' + JSON.stringify(realErrors(h)));
+    await h.close();
+  }
+});
+
 (async () => {
   const only = process.argv.slice(2);
   const t0 = Date.now();
