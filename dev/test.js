@@ -660,7 +660,7 @@ t('auto-check-holiday', async () => {
   ok(g.events(ME).some((e) => kday(e) === '2026-12-25' && /^✅ 통신비/.test(e.title)), '캘린더 일정에도 ✅가 붙음');
 });
 
-/* ---------- 결제 전날 알림 (서버) ---------- */
+/* ---------- 결제 알림: 전날·당일 오전 7시 (서버) ---------- */
 t('remind-server', async () => {
   const g = GAS.create({}); g.setNow('2026-10-02'); g.call(ME, 'api_load', [false]);
   for (const it of H.SEEDS.full.items) add(g, it);
@@ -675,18 +675,73 @@ t('remind-server', async () => {
   ok(n >= 3 && !last.more && last.done === last.total, '알림 붙이기도 끊어서 하고 진행 숫자가 올라감: ' + prog.join(' → '));
   const fut = g.events(ME).filter((e) => kday(e) > '2026-11-23'), past = g.events(ME).filter((e) => kday(e) <= '2026-11-23');
   const paidFut = fut.filter((e) => /^✅/.test(e.title));
-  ok(fut.filter((e) => !/^✅/.test(e.title)).every((e) => rem(e) === '[900]/900'), '내일 이후 안 낸 결제 ' + (fut.length - paidFut.length) + '개 전부 전날 오전 9시(900분 전) 알림');
+  ok(fut.filter((e) => !/^✅/.test(e.title)).every((e) => rem(e) === '[1020,-420]/1020,-420'), '내일 이후 안 낸 결제 ' + (fut.length - paidFut.length) + '개 전부 전날 오전 7시(1020분 전)·당일 오전 7시(-420분) 알림');
   ok(paidFut.length === 1 && rem(paidFut[0]) === '[]/none', '미리 낸 결제(11/25 월세)는 알림을 뺌');
   ok(past.length > 0 && past.every((e) => e.reminders === null), '오늘·지난 결제 ' + past.length + '개는 안 건드림');
   const again = g.call(ME, 'api_sync', [true]);
   ok(/수정 0/.test(again.msg) && !again.more, '다시 맞춰도 바뀌는 게 없음');
   g.call(ME, 'api_setChecks', [{ '월세': false }]); g.call(ME, 'api_sync', []);
-  ok(rem(g.events(ME).find((e) => kday(e) === '2026-11-25' && /월세/.test(e.title))) === '[900]/900', '체크를 풀면 알림이 다시 붙음');
+  ok(rem(g.events(ME).find((e) => kday(e) === '2026-11-25' && /월세/.test(e.title))) === '[1020,-420]/1020,-420', '체크를 풀면 알림이 다시 붙음');
   add(g, { n: '새 구독', amt: 9900, day: 28, start: '2026-11-28' }); g.call(ME, 'api_sync', []);
-  ok(g.events(ME).filter((e) => /새 구독/.test(e.title)).length >= 12 && g.events(ME).filter((e) => /새 구독/.test(e.title)).every((e) => rem(e) === '[900]/900'), '새로 넣은 항목의 일정에도 알림이 붙음');
+  ok(g.events(ME).filter((e) => /새 구독/.test(e.title)).length >= 12 && g.events(ME).filter((e) => /새 구독/.test(e.title)).every((e) => rem(e) === '[1020,-420]/1020,-420'), '새로 넣은 항목의 일정에도 알림이 붙음');
   g.call(ME, 'api_opts', [{ remind: false }]);
   n = 0; do { last = g.call(ME, 'api_sync', [true]); n++; } while (last.more && n < 40);
   ok(g.events(ME).every((e) => e.reminders === null && !e.tags.fixedcostRemind), '끄면 붙였던 알림을 전부 캘린더 기본으로 되돌림');
+});
+
+/* ---------- 결제 알림 v15: 옛 '전날 9시' 바꾸기, 당일 알림이 안 될 때, 오늘 결제 (서버) ---------- */
+t('remind-v15', async () => {
+  const mk = (advCal) => {
+    const g = GAS.create({ advCal }); g.setNow('2026-10-02'); g.call(ME, 'api_load', [false]);
+    for (const it of H.SEEDS.full.items) add(g, it);
+    g.setNow('2026-11-23T21:30'); g.call(ME, 'api_load', [false]); g.call(ME, 'api_sync', []);
+    return g;
+  };
+  const syncAll = (g) => { let n = 0, last; do { last = g.call(ME, 'api_sync', [true]); n++; } while (last.more && n < 60); return last; };
+  const futOf = (g, day) => g.events(ME).filter((e) => kday(e) > day && !/^✅/.test(e.title));
+  // 1) 옛 서버(v14)가 붙인 '전날 9시' 알림 → 새 알림으로 바뀜
+  let g = mk('ok');
+  g.events(ME).filter((e) => kday(e) > '2026-11-23').forEach((e) => { e.reminders = [900]; e.tags.fixedcostRemind = '900'; });
+  g.call(ME, 'api_opts', [{ remind: true }]); syncAll(g);
+  ok(futOf(g, '2026-11-23').length > 100 && futOf(g, '2026-11-23').every((e) => rem(e) === '[1020,-420]/1020,-420'), '옛 전날 9시 알림 ' + futOf(g, '2026-11-23').length + '개가 전날·당일 7시로 바뀜');
+  // 2) 다른 걸 고치면(금액) 알림을 한 번 더 맞춤, 안 고친 일정은 안 건드림
+  const before = g.state.advCalls;
+  g.call(ME, 'api_save', ['넷플릭스', H.item({ n: '넷플릭스', cat: '구독', amt: 19000, day: 14 })]); syncAll(g);
+  const nf = g.events(ME).filter((e) => /넷플릭스/.test(e.title) && kday(e) > '2026-11-23');
+  ok(nf.length >= 11 && nf.every((e) => /19,000원/.test(e.title) && rem(e) === '[1020,-420]/1020,-420'), '금액 바꾼 넷플릭스 ' + nf.length + '개: 제목 바뀌고 알림 그대로');
+  ok(g.state.advCalls - before === nf.length, '알림 다시 맞춘 건 바뀐 일정만 (' + (g.state.advCalls - before) + '번)');
+  // 3) 오늘 결제: 아침 7시 전에 미리 내면 당일 알림을 뺌, 7시 지나면 안 건드림
+  g.setNow('2026-11-25T06:30');
+  g.call(ME, 'api_load', [false]); syncAll(g);
+  const rent = () => g.events(ME).find((e) => kday(e) === '2026-11-25' && /월세/.test(e.title));
+  ok(rem(rent()) === '[1020,-420]/1020,-420', '오늘(11/25) 월세: 안 냈으면 알림 그대로');
+  g.call(ME, 'api_setChecks', [{ '월세': true }]); syncAll(g);
+  ok(rem(rent()) === '[]/none', '아침 6시 반에 미리 내면 오늘 7시 알림을 뺌');
+  g.call(ME, 'api_setChecks', [{ '월세': false }]); syncAll(g);
+  ok(rem(rent()) === '[]/none', '오늘 결제엔 알림을 새로 붙이지 않음 (지난 전날 알림이 뒤늦게 울리지 않게)');
+  g.setNow('2026-11-25T07:30'); g.call(ME, 'api_setChecks', [{ '월세': true }]);
+  const r7 = g.events(ME).find((e) => kday(e) === '2026-11-25' && /월세/.test(e.title));
+  r7.tags.fixedcostRemind = '1020,-420'; r7.reminders = [1020, -420]; syncAll(g);
+  ok(rem(rent()) === '[1020,-420]/1020,-420', '7시가 지나면 오늘 결제 알림은 안 건드림');
+
+  // 4) 구글 클라우드에서 Calendar API가 꺼져 있으면: 전날 7시만 붙이고, 매번 헛되이 시도하지 않음
+  g = mk('off');
+  g.call(ME, 'api_opts', [{ remind: true }]); const lo = syncAll(g);
+  const fo = futOf(g, '2026-11-23');
+  ok(fo.length > 100 && fo.every((e) => rem(e) === '[1020]/1020') && !lo.more && lo.done === lo.total, 'API 꺼짐: ' + fo.length + '개 전부 전날 7시 알림만, 동기화는 끝까지 됨');
+  ok(g.state.advCalls === 1, '당일 알림은 한 번만 해 보고 포기 (' + g.state.advCalls + '번)');
+  g.setNow('2026-11-24T00:30'); syncAll(g);
+  ok(g.state.advCalls === 1, '6시간 안에는 다시 안 해 봄');
+  g.state.advCal = 'ok'; g.setNow('2026-11-24T04:00'); syncAll(g);
+  const fo2 = futOf(g, '2026-11-24');
+  ok(fo2.length > 100 && fo2.every((e) => rem(e) === '[1020,-420]/1020,-420'), 'API를 켜면 6시간 뒤 다음 동기화 때 전부 당일 알림까지 붙음');
+  // 5) 서버 설정에 고급 서비스를 안 넣었으면: 전날 7시만, 오류 없음
+  g = mk('missing');
+  g.call(ME, 'api_opts', [{ remind: true }]); const lm = syncAll(g);
+  ok(futOf(g, '2026-11-23').every((e) => rem(e) === '[1020]/1020') && !lm.more && g.state.advCalls === 0, '고급 서비스 없음: 전날 7시 알림만, 오류 없이 끝남');
+  // 6) 끄면 전부 캘린더 기본 알림으로
+  g.call(ME, 'api_opts', [{ remind: false }]); syncAll(g);
+  ok(g.events(ME).every((e) => e.reminders === null && !e.tags.fixedcostRemind), '끄면 전부 캘린더 기본 알림으로 되돌림');
 });
 
 /* ---------- 첫 화면 요약 ---------- */
@@ -746,7 +801,7 @@ t('menu-opts', async () => {
   for (let i = 0; i < 80 && h.gas.events(h.email).some((e) => kday(e) > '2026-11-23' && !e.tags.fixedcostRemind); i++) await sleep(p, 250);
   await h.idle(800);
   const fut = h.gas.events(h.email).filter((e) => kday(e) > '2026-11-23');
-  ok(fut.length > 100 && fut.every((e) => /^✅/.test(e.title) ? rem(e) === '[]/none' : rem(e) === '[900]/900'), '캘린더 일정 ' + fut.length + '개에 알림이 붙음 (낸 결제는 뺌)');
+  ok(fut.length > 100 && fut.every((e) => /^✅/.test(e.title) ? rem(e) === '[]/none' : rem(e) === '[1020,-420]/1020,-420'), '캘린더 일정 ' + fut.length + '개에 알림이 붙음 (낸 결제는 뺌)');
   await h.shot('t-menu-opts');
   await p.evaluate(() => history.back()); await sleep(p, 500);
   ok(!(await homeHas(p, '정수기 렌탈')) && (await heroOf(p)).num === '1,161,890원', '첫 화면: 정수기 렌탈이 안 낸 결제에서 빠지고 더 낼 돈도 줄어듦');

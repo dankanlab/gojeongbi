@@ -4831,7 +4831,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
       '<div class="glabel">구글 캘린더</div><div class="grp">' +
       '<button class="li" type="button" id="mCal"><span class="tx"><b>결제일 자동으로 넣기</b><small>내 구글 캘린더에 하루 종일 일정으로 들어가요</small></span><span class="switch' + (S.calOn ? ' on' : '') + '"></span></button>' +
       (S.calOn ? '<button class="li" type="button" id="mCalNow"><span>지금 다시 맞추기</span><span class="r">' + esc(syncShort()) + '</span>' + CV + '</button>' : '') +
-      (S.calOn && optsReady() ? '<button class="li" type="button" id="mRemind"><span class="tx"><b>결제 전날 알림</b><small>전날 오전 9시에 캘린더 알림 · 이미 낸 건 안 울려요</small></span><span class="switch' + (opt('remind') ? ' on' : '') + '"></span></button>' : '') +
+      (S.calOn && optsReady() ? '<button class="li" type="button" id="mRemind"><span class="tx"><b>결제 알림</b><small>전날·당일 오전 7시에 캘린더 알림 · 이미 낸 건 안 울려요</small></span><span class="switch' + (opt('remind') ? ' on' : '') + '"></span></button>' : '') +
       '</div>' + (S.calOn && cal.err && cal.last && !cal.syncing ? '<div class="tip err">' + esc(cal.last) + '</div>' : '') +
       (S.calOn ? '<div class="tip">캘린더에서 직접 지운 날짜는 다시 안 만들어요.</div>' : '') +
       (optsReady() && S.virtual ? '<div class="glabel">자동이체</div><div class="grp">' +
@@ -4959,7 +4959,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
    * 서버에 사람마다 따로 저장돼요. 옛 서버(v8까지)는 이 기능이 없어서 줄을 아예 안 보여줌.
    * 자동 체크는 앱 저장 공간을 쓰는 사람만 (구글 시트 방식에선 서버가 막아 둠). */
   var OPT_SAY = {
-    remind: ['결제 전날 알림을 켰어요. 캘린더 일정에 알림을 붙이는 중이에요.', '결제 전날 알림을 껐어요.'],
+    remind: ['결제 알림을 켰어요. 캘린더 일정에 알림을 붙이는 중이에요.', '결제 알림을 껐어요.'],
     auto: ['자동이체 자동 체크를 켰어요.', '자동이체 자동 체크를 껐어요. 이미 체크된 건 그대로 둬요.']
   };
   function optsReady() { return !!(S && S.opts && (Number(S.ver) || 0) >= 9); }

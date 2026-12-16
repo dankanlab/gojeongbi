@@ -10,6 +10,9 @@
  *   - 서버 설정(setup/appsscript.json.txt)의 oauthScopes에 없는 권한이 필요한 구글 기능을 부르면 구글처럼 오류
  *     ("You do not have permission to call …"). 구글 시트(SpreadsheetApp)는 무엇을 건드리든 시트 권한이 필요한 것으로 침.
  *   - gas.grant(email, 'scope scope …'): 그 사람이 구글 권한 화면에서 허용한 것만 (일부만 체크한 상황). null이면 전부 허용.
+ * 고급 캘린더 서비스(Calendar.Events.patch, 알림만): gas.state.advCal = 'ok'(기본) / 'off'(구글 클라우드에서 Calendar API 꺼짐) /
+ *   'missing'(서버 설정에 고급 서비스를 안 넣음 → Calendar 자체가 없음). create({ advCal }), 호출 수는 gas.state.advCalls.
+ *   하루 종일 일정은 음수 분(그날 0시 뒤 = 당일 알림)도 받음 (실제 Calendar API에서 -420 저장되는 것 확인, 2026-12-17).
  */
 const fs = require('fs');
 const path = require('path');
@@ -22,7 +25,8 @@ function create(opt) {
   const code = fs.readFileSync(codePath, 'utf8');
   const manifest = opt.scopes || JSON.parse(fs.readFileSync(opt.manifest || path.join(__dirname, '..', 'setup', 'appsscript.json.txt'), 'utf8')).oauthScopes || [];
   const SC = { sheet: 'https://www.googleapis.com/auth/spreadsheets', cal: 'https://www.googleapis.com/auth/calendar', trig: 'https://www.googleapis.com/auth/script.scriptapp' };
-  const st = { users: {}, script: { props: {}, cache: {} }, offset: 0, slept: 0, failTrigger: 0, log: [], holidays: opt.holidays || {}, hook: {}, writes: 0, strict: !!opt.strict };
+  const st = { users: {}, script: { props: {}, cache: {} }, offset: 0, slept: 0, failTrigger: 0, log: [], holidays: opt.holidays || {}, hook: {}, writes: 0, strict: !!opt.strict,
+    advCal: opt.advCal || 'ok', advCalls: 0 };
   function fire(n, a) { const h = st.hook[n]; if (h) { st.hook[n] = null; h(a); } }
   let execSeq = 0;
 
@@ -121,7 +125,7 @@ function create(opt) {
         getDescription: () => e.desc, setDescription(t) { e.desc = t; return this; },
         deleteEvent() { e.deleted = true; },
         isAllDayEvent: () => true, getAllDayStartDate: () => e.start, getAllDayEndDate: () => new FakeDate(e.start.getTime() + 86400000),
-        getStartTime: () => e.start, getId: () => String(e.id)
+        getStartTime: () => e.start, getId: () => String(e.id) + '@google.com'   // 실제처럼 iCal ID ('…@google.com')
       };
     }
     const holCal = {
@@ -161,6 +165,29 @@ function create(opt) {
         getService: () => ({ getUrl: () => '' })
       },
       SpreadsheetApp: sheetApp,
+      Calendar: st.advCal === 'missing' ? undefined : {
+        Events: {
+          patch(body, calId, evId) {
+            need(SC.cal, 'Calendar.Events.patch');
+            st.advCalls++;
+            if (st.advCal === 'off') throw new Error('GoogleJsonResponseException: API call to calendar.events.patch failed with error: Google Calendar API has not been used in project 123456 before or it is disabled. Enable it by visiting https://console.developers.google.com/apis/api/calendar-json.googleapis.com/overview?project=123456 then retry.');
+            const e = u.events.find((x) => !x.deleted && String(x.id) === String(evId));
+            if (calId !== 'primary' && calId !== email) throw new Error('API call to calendar.events.patch failed with error: Not Found');
+            if (!e) throw new Error('API call to calendar.events.patch failed with error: Not Found (' + evId + ')');
+            const r = body && body.reminders;
+            if (r) {
+              if (r.useDefault) { e.reminders = null; }
+              else {
+                const o = r.overrides || [];
+                if (o.length > 5) throw new Error('API call to calendar.events.patch failed with error: Too many reminders');
+                o.forEach((x) => { if (!(Number.isInteger(x.minutes) && x.minutes >= -1440 && x.minutes <= 40320) || ['popup', 'email'].indexOf(x.method) < 0) throw new Error('API call to calendar.events.patch failed with error: Invalid reminder ' + JSON.stringify(x)); });
+                e.reminders = o.map((x) => x.minutes);
+              }
+            }
+            return {};
+          }
+        }
+      },
       CalendarApp: {
         getDefaultCalendar: () => { need(SC.cal, 'CalendarApp.getDefaultCalendar'); return cal; },
         getCalendarById: (id) => { need(SC.cal, 'CalendarApp.getCalendarById'); return /holiday/.test(id) ? holCal : null; }
@@ -177,7 +204,7 @@ function create(opt) {
       NUMBER_GREATER_THAN_OR_EQUAL_TO: 'NUMBER_GREATER_THAN_OR_EQUAL_TO', DATE_IS_VALID_DATE: 'DATE_IS_VALID_DATE', CUSTOM_FORMULA: 'CUSTOM_FORMULA', CHECKBOX: 'CHECKBOX' },
     CopyPasteType: { PASTE_VALUES: 'PASTE_VALUES' }
   };
-  const NAMES = ['Date', 'Utilities', 'console', 'PropertiesService', 'CacheService', 'LockService', 'Session', 'ScriptApp', 'SpreadsheetApp', 'CalendarApp', 'HtmlService'];
+  const NAMES = ['Date', 'Utilities', 'console', 'PropertiesService', 'CacheService', 'LockService', 'Session', 'ScriptApp', 'SpreadsheetApp', 'CalendarApp', 'Calendar', 'HtmlService'];
   const factory = new Function(...NAMES, code + '\n;return function (__n) { return eval(__n); };');
 
   return {
