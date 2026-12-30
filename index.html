@@ -20,7 +20,7 @@ try { var fcTone = localStorage.getItem('fc_tone'); if (fcTone === 'blue' || fcT
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
 <style>
 /* ===== 디자인 규칙 =====
- * 색 뜻: 강조색(기본 네이비) = 누를 것·오늘 / 초록 = 냈음 / 빨강 = 지남. 글자에 쓰는 색(-text)은 바탕과 대비 4.5:1 이상.
+ * 색 뜻: 강조색(기본 네이비) = 누를 것·오늘 / 초록 = 냈음 / 빨강 = 지남(달력 칸에서는 나가는 돈, 지난 건 꽉 찬 빨강) / 파랑 = 들어오는 돈. 글자에 쓰는 색(-text)은 바탕과 대비 4.5:1 이상.
  * 강조색은 설정에서 네이비·블루·바이올렛 중 고름(html의 data-tone). 색 묶음마다 밝은·다크 값을 같은 변수로 둘 다 적어야 함.
  * 글자 크기 7단계: 11 · 12 · 13 · 15 · 17 · 20 · 28. 누르는 곳은 44px 이상.
  * 모서리: 아래 창 24 / 카드 20 / 버튼·입력 14 / 알약. */
@@ -146,19 +146,19 @@ body.on-cal .top h1 { flex: 1 0 auto; }
 .cd.today .n { background: var(--accent); color: var(--accent-ink); font-weight: 800; }
 .cd.sel::before { content: ""; position: absolute; inset: 2px 3px; border-radius: 12px; background: var(--sel); z-index: 0; }
 .cd > * { position: relative; z-index: 1; }
-.cd .a { display: flex; align-items: center; gap: 1px; font-size: 11px; font-weight: 600; line-height: 14px; margin-top: 0; color: var(--ink2); letter-spacing: -.03em; white-space: nowrap; }
-.cd .a.paid { color: var(--muted); font-weight: 500; }
+/* 나가는 돈은 빨강, 들어오는 돈은 파랑(옅은 바탕). 날짜가 지났는데 안 낸 건 꽉 찬 빨강, 낸 건 회색 */
+.cd .a { display: flex; align-items: center; gap: 1px; font-size: 11px; font-weight: 700; line-height: 14px; margin-top: 1px; padding: 0 3px; border-radius: 5px; background: var(--red-soft); color: var(--red-text); letter-spacing: -.03em; white-space: nowrap; }
+.cd .a.paid { padding: 0; background: none; color: var(--muted); font-weight: 500; }
 .cd .a.paid svg { width: 8px; height: 8px; color: var(--ok); }
-.cd .a.over { color: var(--red-text); font-weight: 700; }
-/* 들어오는 돈: 글자색만으론 작은 칸에서 결제와 헷갈려서 옅은 파랑 바탕을 깖 */
-.cd .a.inc { padding: 0 3px; margin-top: 1px; border-radius: 5px; background: var(--in-soft); color: var(--in); font-weight: 700; }
+.cd .a.over { background: var(--danger); color: var(--on-danger); }
+.cd .a.inc { background: var(--in-soft); color: var(--in); }
 /* 나가는 돈과 들어오는 돈이 같은 날이면 금액이 두 줄 (그 주만 칸이 조금 길어짐) */
 .cd.two { height: 57px; }
 .cd.two .a { line-height: 13px; }
 .cd.sel:has(.inc)::before { inset: 2px 1px; }
-.cd.sel .a.inc { background: none; }   /* 고른 날은 이미 바탕이 있어서 겹치지 않게 */
-@media (max-width: 380px) { .cd .a.inc { padding: 0 2px; } }
-@media (max-width: 340px) { .cd .a.inc { padding: 0 1px; letter-spacing: -.06em; } }
+.cd.sel .a:not(.over) { background: none; }   /* 고른 날은 이미 바탕이 있어서 겹치지 않게 */
+@media (max-width: 380px) { .cd .a:not(.paid) { padding: 0 2px; } }
+@media (max-width: 340px) { .cd .a:not(.paid) { padding: 0 3px 0 2px; letter-spacing: -.06em; } .cd .a.inc { padding: 0 1px; } }
 .cd[data-day] { cursor: pointer; }
 
 /* 맨 위 요약: 이 달에 더 낼 돈(큰 숫자) + 낸 만큼 차는 막대 */
@@ -867,7 +867,7 @@ body.setup-on .tabbar, body.setup-on #sync, body.setup-on #calNav { display: non
 .newr .din { text-align: center; font-weight: 600; }
 .newr input:focus { background: var(--sel); }
 </style>
-<script>window.FC_CONFIG = {"clientId": "834578695151-gafmlsms6nje66428kmftb45q2pvcpno.apps.googleusercontent.com", "otherId": "AKfycbxHWUwFcdH0w-i-sOxJqR06jpWZ53kKngbFFhpd3pIi5Q4Me02Mslou-IWAJm6qmHtknQ", "otherScript": "1xbaEsaj6b-3q5zkbZ4gBdHzNpynpr5VQZeY42iSwM4Ej_WlEwg4rmS3q", "serverVer": 15, "contact": "dankanlab@gmail.com", "build": 54, "slim": true, "verified": false};</script>
+<script>window.FC_CONFIG = {"clientId": "834578695151-gafmlsms6nje66428kmftb45q2pvcpno.apps.googleusercontent.com", "otherId": "AKfycbxHWUwFcdH0w-i-sOxJqR06jpWZ53kKngbFFhpd3pIi5Q4Me02Mslou-IWAJm6qmHtknQ", "otherScript": "1xbaEsaj6b-3q5zkbZ4gBdHzNpynpr5VQZeY42iSwM4Ej_WlEwg4rmS3q", "serverVer": 15, "contact": "dankanlab@gmail.com", "build": 55, "slim": true, "verified": false};</script>
 <script>
 /* 설치용 앱: 구글 로그인(계정 고르기) + 고른 계정으로 Apps Script 함수 실행.
  * 앱 화면은 google.script.run 으로 서버를 부르는데, 여기서 그걸 'Apps Script API(scripts.run)' 호출로 바꿔 끼움.
