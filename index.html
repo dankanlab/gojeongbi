@@ -177,6 +177,12 @@ body.on-cal .top h1 { flex: 1 0 auto; }
 .incr b.inc { color: var(--in); }
 .incr b.neg { color: var(--red-text); }
 .incr svg { width: 14px; height: 14px; margin-right: -4px; color: var(--muted); }
+.incr.hint { flex-wrap: nowrap; gap: 0; }
+.incr .ih { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 44px; font-size: 13px; color: var(--sub); text-align: left; white-space: nowrap; }
+.incr .ih .go { flex: none; display: inline-flex; align-items: center; gap: 1px; padding: 0 6px; font-weight: 700; color: var(--accent-text); }
+.incr .ih .go svg { margin: 0; color: inherit; }
+.incr .ix { flex: none; width: 44px; height: 44px; margin-right: -14px; display: flex; align-items: center; justify-content: center; color: var(--muted); }
+.incr .ix svg { width: 15px; height: 15px; margin: 0; }
 .incr:first-child { margin-top: -8px; border-top: 0; }
 
 /* 묶음 제목 (첫 화면) */
@@ -851,7 +857,7 @@ body.setup-on .tabbar, body.setup-on #sync, body.setup-on #calNav { display: non
 .newr .din { text-align: center; font-weight: 600; }
 .newr input:focus { background: var(--sel); }
 </style>
-<script>window.FC_CONFIG = {"clientId": "834578695151-gafmlsms6nje66428kmftb45q2pvcpno.apps.googleusercontent.com", "otherId": "AKfycbxHWUwFcdH0w-i-sOxJqR06jpWZ53kKngbFFhpd3pIi5Q4Me02Mslou-IWAJm6qmHtknQ", "otherScript": "1xbaEsaj6b-3q5zkbZ4gBdHzNpynpr5VQZeY42iSwM4Ej_WlEwg4rmS3q", "serverVer": 15, "contact": "dankanlab@gmail.com", "build": 52, "slim": true, "verified": false};</script>
+<script>window.FC_CONFIG = {"clientId": "834578695151-gafmlsms6nje66428kmftb45q2pvcpno.apps.googleusercontent.com", "otherId": "AKfycbxHWUwFcdH0w-i-sOxJqR06jpWZ53kKngbFFhpd3pIi5Q4Me02Mslou-IWAJm6qmHtknQ", "otherScript": "1xbaEsaj6b-3q5zkbZ4gBdHzNpynpr5VQZeY42iSwM4Ej_WlEwg4rmS3q", "serverVer": 15, "contact": "dankanlab@gmail.com", "build": 53, "slim": true, "verified": false};</script>
 <script>
 /* 설치용 앱: 구글 로그인(계정 고르기) + 고른 계정으로 Apps Script 함수 실행.
  * 앱 화면은 google.script.run 으로 서버를 부르는데, 여기서 그걸 'Apps Script API(scripts.run)' 호출로 바꿔 끼움.
@@ -1187,6 +1193,11 @@ body.setup-on .tabbar, body.setup-on #sync, body.setup-on #calNav { display: non
   }
   var afterLogin = null;
   try { afterLogin = sessionStorage.getItem('fc_after'); sessionStorage.removeItem('fc_after'); } catch (e) {}
+  // 구글에 다녀오는 사이 창의 기억이 비면(홈 화면 앱) 업데이트가 말없이 끊겼음 → 기기 저장소에도 10분짜리로 적어 둠 (fc_ost와 같은 이유)
+  try {
+    var af = JSON.parse(localStorage.getItem('fc_after') || 'null'); localStorage.removeItem('fc_after');
+    if (!afterLogin && back && af && Date.now() - af.t < 10 * 60000) afterLogin = af.k;
+  } catch (e) {}
 
   window.FC_AUTH = {
     appUrl: APP_URL,
@@ -1213,11 +1224,14 @@ body.setup-on .tabbar, body.setup-on #sync, body.setup-on #calNav { display: non
     updateServer: function () {
       if (hasUpd() && valid(get())) return doUpdate();
       try { sessionStorage.setItem('fc_after', 'update'); } catch (e) {}
+      try { localStorage.setItem('fc_after', JSON.stringify({ k: 'update', t: Date.now() })); } catch (e) {}
       go('consent', email(), UPD);
       return new Promise(function () {});
     },
     /** 권한 허용하고 돌아온 직후면 업데이트를 이어서 함 (아니면 null) */
-    resumeUpdate: function () { return (afterLogin === 'update' && back && back.access_token && hasUpd()) ? doUpdate() : null; }
+    resumeUpdate: function () { return (afterLogin === 'update' && back && back.access_token && hasUpd()) ? doUpdate() : null; },
+    /** 업데이트하려고 구글에 갔다가 그냥 돌아왔는지: 'scope' 체크를 덜 함 / 'cancel' 허용 안 하고 나옴 / '' 해당 없음 */
+    updateMissed: function () { return afterLogin !== 'update' || (back && back.access_token && hasUpd()) ? '' : back && back.access_token ? 'scope' : 'cancel'; }
   };
 })();
 
@@ -1392,6 +1406,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
   var CLOSE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   var IN_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.5v14M6 13l6 6 6-6"/></svg>';   // 들어오는 돈
   var CV = '<span class="cv">' + R_SVG + '</span>';
+  var X_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   var CX_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><circle cx="12" cy="12" r="8.4"/><path d="M6.2 6.2l11.6 11.6"/></svg>';
   var REVIVE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5"/><path d="M4.5 3.8v4.6h4.6"/></svg>';
   var WD = '일월화수목금토';
@@ -2369,7 +2384,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
     occ.forEach(function (o) { if (o.amt != null) { total += o.amt; if (o.st === 'paid') paidSum += o.amt; if (isUncA(o.it)) { uncTot = true; if (o.st !== 'paid') uncLeft = true; } } });
     var left = total - paidSum;
     var net = inSum - total;
-    var incRow = !inM.length ? '' : '<button class="incr" type="button" data-act="inclist"><span>수입 <b class="inc">' + won(inSum) + '</b></span>' +
+    var incRow = !inM.length ? (incHint() && total > 0 ? '<div class="incr hint"><button type="button" class="ih" data-act="incadd"><span>월급을 넣으면 남는 돈도 보여요</span><span class="go">넣기' + R_SVG + '</span></button><button type="button" class="ix" data-act="incx" aria-label="이 안내 숨기기">' + X_SVG + '</button></div>' : '') : '<button class="incr" type="button" data-act="inclist"><span>수입 <b class="inc">' + won(inSum) + '</b></span>' +
       '<span class="net">' + (net < 0 ? '모자란 돈' : '남는 돈') + ' <b' + (net < 0 ? ' class="neg"' : '') + '>' + uw(won(Math.abs(net)), uncTot) + '</b>' + R_SVG + '</span></button>';
     $('sumline').innerHTML = (total > 0
       ? '<div class="hr"><span class="lb">' + m + '월에 더 낼 돈</span><span class="tot">전체 ' + uw(won(total), uncTot) + '</span></div>' +
@@ -3146,10 +3161,24 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
     var p = window.FC_AUTH.updateServer();
     p && p.then(updDone, updFail);
   }
-  function updDone(v) {
-    updating = false;
-    toast('업데이트했어요 (서버 v' + v + ').', { ms: 4000 });
-    enqueue({ type: 'load' });
+  function updDone() {
+    toast('새 서버로 바뀌었는지 확인하는 중…', { ms: 30000 });
+    updVerify(0);
+  }
+  /** 올린 뒤 서버를 다시 불러 진짜 새 버전이 답하는지 봄 (구글이 바꾸는 데 몇 초 걸릴 수 있어 세 번까지) */
+  function updVerify(n) {
+    enqueue({ type: 'load', onDone: function (res) {
+      var want = window.FC_AUTH.serverVer, now = Number(res && res.ver) || 0;
+      if (now < want && n < 2) { setTimeout(function () { updVerify(n + 1); }, 4000); return; }
+      updating = false;
+      setTimeout(refreshUpb, 0);
+      if (now >= want) toast('서버 업데이트 끝났어요. 이제 모든 계정에서 새 기능이 보여요.', { ms: 8000 });
+      else toast('아직 옛 서버(' + now + ')가 답해요. 1분쯤 뒤에 다시 눌러주세요.', { error: true, sticky: true, action: '다시 하기', onAction: runServerUpdate });
+    } });
+  }
+  /** 구글 화면에서 허용을 안 하고 돌아옴: 말없이 넘어가면 된 줄 알게 됨 → 누를 때까지 남는 알림 */
+  function updMissed(why) {
+    toast('서버 업데이트가 아직 안 됐어요.\n' + (why === 'scope' ? '구글 화면에서 체크를 모두 켜고 계속을 눌러주세요.' : '구글 화면에서 허용까지 눌러야 해요.'), { error: true, sticky: true, action: '다시 하기', onAction: runServerUpdate });
   }
   function updFail(e) {
     updating = false;
@@ -3160,7 +3189,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
       toast('구글 설정 하나만 켜면 돼요: 열리는 화면에서 "Google Apps Script API"를 사용으로 바꾸고 돌아와서 다시 업데이트를 눌러주세요.', { error: true, ms: 30000, action: '설정 열기', onAction: function () { window.open('https://script.google.com/home/usersettings', '_blank'); } });
       return;
     }
-    toast('업데이트 못 했어요: ' + m, { error: true, ms: 12000 });
+    toast('서버 업데이트를 못 했어요.\n' + m, { error: true, sticky: true, action: '다시 하기', onAction: runServerUpdate });
   }
   function flash(name) {
     var el = els['i:' + name];
@@ -5701,6 +5730,12 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
   var INC_MAX = 15;
   var lk = 'out', lk0 = 'out';   // 목록 탭에서 보는 것(out 고정비 / in 수입), 처음 들어올 때 보던 것(뒤로 가기 한 칸을 쌓을지 가림)
   var incFlash = null;
+  /** 아직 수입을 안 적은 사람에게만, 이번 달 화면에서. ✕를 누르면 이 기기에서 안 보임 */
+  function incHint() {
+    if (!incReady() || incs().length || view.off) return false;
+    try { return localStorage.getItem('fc_inchint') !== '0'; } catch (e) { return true; }
+  }
+  function incHintSet(on) { try { if (on) localStorage.removeItem('fc_inchint'); else localStorage.setItem('fc_inchint', '0'); } catch (e) {} renderHome(); }
   function incReady() { return !!(S && Array.isArray(S.income) && (Number(S.ver) || 0) >= 15); }
   function incs() { return incReady() ? S.income : []; }
   function incFind(id) { return incs().filter(function (x) { return x.id === id; })[0] || null; }
@@ -5950,7 +5985,10 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
   $('title').addEventListener('click', function (e) { var b = e.target.closest('[data-lk]'); if (b && S) setLk(b.getAttribute('data-lk')); });
   // 달력 요약의 '수입 · 남는 돈' 줄: 수입 목록을 바로 엶 (뒤로 가기 한 번이면 달력으로)
   $('sumline').addEventListener('click', function (e) {
-    if (!S || !e.target.closest('[data-act="inclist"]')) return;
+    if (!S) return;
+    if (e.target.closest('[data-act="incadd"]')) { incForm(null); return; }
+    if (e.target.closest('[data-act="incx"]')) { incHintSet(false); undoToast('안내를 숨겼어요. 수입은 목록 탭에서 넣을 수 있어요', function () { incHintSet(true); }); return; }
+    if (!e.target.closest('[data-act="inclist"]')) return;
     setTab('list');
     lk0 = 'in';
     setLk('in');
@@ -6209,7 +6247,9 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
   enqueue({ type: 'load' });
   (function () {   // 구글 권한 허용하고 돌아온 직후면 서버 업데이트 이어서
     var p = window.FC_AUTH && window.FC_AUTH.resumeUpdate && window.FC_AUTH.resumeUpdate();
-    if (p) { updating = true; updAsked = true; toast('업데이트하는 중… (10초쯤)', { ms: 30000 }); p.then(updDone, updFail); }
+    if (p) { updating = true; updAsked = true; toast('업데이트하는 중… (10초쯤)', { ms: 30000 }); p.then(updDone, updFail); return; }
+    var miss = window.FC_AUTH && window.FC_AUTH.updateMissed && window.FC_AUTH.updateMissed();
+    if (miss) updMissed(miss);
   })();
   checkAppUpdate();
 })();

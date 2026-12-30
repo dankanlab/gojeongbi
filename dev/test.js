@@ -3883,7 +3883,13 @@ t('cal-many-items', async () => {
 t('income-form', async () => {
   const h = await H.open(LIFE); const p = h.page; await sleep(p, 1300);
   const inc = () => h.gas.call(h.email, 'api_load', [true]).income;
-  ok(!(await p.$('.incr')) && !(await p.$('.cd .inc')), '수입을 안 적었으면 달력은 원래 그대로');
+  // 수입을 안 적은 사람: 달력 칸은 그대로, 요약 밑에 안내 한 줄 (✕로 숨기고 되돌리기)
+  const hint = () => p.evaluate(() => { const e = document.querySelector('.incr.hint'); if (!e) return ''; const a = e.querySelector('.ih').getBoundingClientRect(), x = e.querySelector('.ix').getBoundingClientRect(); return e.innerText.replace(/\s+/g, ' ').trim() + '|' + Math.round(Math.min(a.height, x.height, x.width)) + '|' + (a.right <= x.left + 1); });
+  ok(/월급을 넣으면 남는 돈도 보여요 ?넣기\|44\|true/.test(await hint()) && !(await p.$('.cd .inc')), '수입을 안 적었으면 요약 밑에 안내 한 줄만: ' + await hint());
+  await p.click('#calNext'); await sleep(p, 350); ok(!(await hint()), '다른 달에는 안내 없음'); await p.click('#calPrev'); await sleep(p, 350);
+  await p.click('.incr .ix'); await sleep(p, 300); ok(!(await hint()), '✕ → 안내 숨김');
+  await p.click('#toastBtn'); await sleep(p, 300); ok(!!(await hint()), '되돌리기 → 다시 보임');
+  await p.click('.incr .ih'); await sleep(p, 450); ok(await sheetTitle(p) === '새 수입', '안내를 누르면 새 수입 창'); await back(p);
   await p.click('#addBtn'); await sleep(p, 450);
   ok(await p.evaluate(() => document.querySelectorAll('#sheetBody .incadd').length === 1 && /어떤 고정비/.test(document.getElementById('sheetTitle').textContent)), '+ 창에 분류는 그대로, 맨 아래 "들어오는 돈 넣기"');
   await p.click('#incGo'); await sleep(p, 450); ok(await sheetTitle(p) === '새 수입', '누르면 새 수입 창');
@@ -3915,7 +3921,7 @@ t('income-form', async () => {
   let ts = await toastState(p); ok(/월급을 넣었어요/.test(ts.txt) && ts.btn === '되돌리기', '알림: ' + ts.txt);
   ok(evDays(h.gas, h.email, /^월급 들어오는 날/).includes('2026-12-24'), '구글 캘린더(가짜)에도 들어감, 12/25는 공휴일이라 12/24');
   await p.click('#toastBtn'); await h.idle(900);
-  ok(!inc().length && !(await p.$('.incr')), '되돌리기 → 서버·화면에서 빠짐');
+  ok(!inc().length && !(await p.$('.incr:not(.hint)')), '되돌리기 → 서버·화면에서 빠짐');
   ok(realErrors(h).length === 0, '화면 오류 0건 ' + JSON.stringify(realErrors(h)));
   await h.close();
 });
@@ -4061,6 +4067,59 @@ t('income-edge', async () => {
   ok(got && got.length === 1 && got[0].name === '월급' && got[0].memo === '세후' && got[0].acc === '토스뱅크 7788', '불러오면 수입도 그대로: ' + JSON.stringify(got));
   ok(realErrors(h).length === 0, '화면 오류 0건 ' + JSON.stringify(realErrors(h)));
   await h.close(); fs.unlinkSync(file);
+});
+
+/* ---------- 서버 업데이트가 말없이 실패하지 않게 (2026-12-30) ----------
+ * 주인이 업데이트를 눌렀는데 구글 화면에서 허용을 안 하고 오면 아무 말이 없어서, 된 줄 알고 다른 계정에서 새 기능을 찾게 됐음. */
+t('server-update-result', async () => {
+  const fs = require('fs'), os = require('os'), path = require('path');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'setup', 'Code.gs.txt'), 'utf8');
+  const f = path.join(os.tmpdir(), 'fc-code-upd14-' + process.pid + '.txt');
+  fs.writeFileSync(f, src.replace(/var SERVER_VER = \d+;/, 'var SERVER_VER = 14;').replace(/res\.income = incList_\(\);/, '').replace('function api_income(', 'function api_income_gone_('));
+  const OWNER = 'dankanlab@gmail.com', GUEST = 'guest@example.com';
+  /** 가짜 서버 하나를 두 사람이 같이 씀. up()을 하면 저장된 자료는 그대로, 코드만 새 버전으로 */
+  const shared = () => {
+    const a = GAS.create({ code: f }), b = GAS.create(); let cur = a;
+    return { g: new Proxy({}, { get: (_, k) => (k === 'call' ? (...x) => cur.call(...x) : cur[k]) }), up: () => { Object.keys(a.state.users).forEach((e) => { b.user(e); Object.assign(b.state.users[e], a.state.users[e]); }); b.state.offset = a.state.offset; cur = b; } };
+  };
+  const open = async (S, who) => {
+    const h = await H.open({ gas: S.g, email: who, seed: 'full', now: '2026-12-30T19:10', viewport: VP, latency: 40, noGo: true }); h.api = [];
+    await h.ctx.route('https://script.googleapis.com/v1/projects/**', (route) => {
+      const u = route.request().url(); h.api.push(u); if (/deployments\//.test(u) && S.live) S.up();
+      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(/versions$/.test(u) ? { versionNumber: 15 } : {}) });
+    });
+    await h.go(); await sleep(h.page, 1300); return h;
+  };
+  const S = shared(); S.live = false;
+  const o = await open(S, OWNER), p = o.page, press = async () => { await p.click('#upbGo'); await p.waitForLoadState('load').catch(() => {}); await o.idle(1500); await sleep(p, 900); };
+  // 1) 구글 화면에서 취소
+  o.google.cancel = true; await press();
+  let ts = await toastState(p);
+  ok(ts.on && ts.sticky && /아직 안 됐어요/.test(ts.txt) && ts.btn === '다시 하기' && !o.api.length, '구글 화면에서 허용 안 하고 오면 알려줌: ' + ts.txt.replace('\n', ' / '));
+  await o.shot('t-update-missed');
+  // 2) 체크를 덜 함
+  o.google.cancel = false; o.google.grant = (asked) => asked.filter((x) => !/script\.(projects|deployments)/.test(x));
+  await p.click('#toastBtn'); await p.waitForLoadState('load').catch(() => {}); await o.idle(1500); await sleep(p, 900);
+  ts = await toastState(p); ok(ts.on && ts.sticky && /체크를 모두/.test(ts.txt) && !o.api.length, '체크를 덜 하고 오면 무엇을 할지 알려줌: ' + ts.txt.replace('\n', ' / '));
+  // 3) 다 허용했는데 구글이 아직 옛 서버로 답함
+  o.google.grant = null; await p.click('#toastBtn'); await p.waitForLoadState('load').catch(() => {}); await o.idle(1500); await sleep(p, 11500);
+  ts = await toastState(p); ok(o.api.length === 3 && ts.on && ts.sticky && /아직 옛 서버\(14\)/.test(ts.txt), '올렸는데 서버가 그대로면 됐다고 하지 않음: ' + ts.txt);
+  // 다른 계정: 서버가 옛것이라 수입이 없음 (앱은 정상)
+  const q = await open(S, GUEST), gp = q.page;
+  ok(!(await gp.$('.incr')) && !(await gp.$('#upb.on')), '(서버가 14일 땐 다른 계정에 수입이 안 보임)');
+  // 4) 진짜 바뀜
+  S.live = true; await p.click('#toastBtn'); await p.waitForLoadState('load').catch(() => {}); await o.idle(1500); await sleep(p, 2500);
+  ts = await toastState(p); ok(/업데이트 끝났어요/.test(ts.txt) && !ts.sticky, '새 서버가 답하는 걸 본 뒤에만 끝났다고 함: ' + ts.txt);
+  ok(!(await p.$('#upb.on')) && !!(await p.$('.incr.hint')), '업데이트 띠가 사라지고 주인 화면에 수입이 생김');
+  // 다른 계정은 앱을 다시 열기만 하면 됨 (지난 화면이 기기에 남아 있어도)
+  await gp.reload(); await q.idle(1200); await sleep(gp, 900);
+  ok(!!(await gp.$('.incr.hint')) && q.gas.call(GUEST, 'api_load', [true]).items.length > 5, '다른 계정: 앱을 다시 열면 수입이 보이고 적어둔 목록은 그대로');
+  await gp.click('.tabbar [data-tab="list"]'); await sleep(gp, 400); ok(!!(await gp.$('#title [data-lk="in"]')), '다른 계정 목록 탭에도 "수입"');
+  ok(!realErrors(o).length && !realErrors(q).length, '화면 오류 0건 ' + JSON.stringify(realErrors(o).concat(realErrors(q))));
+  await o.close(); await q.close();
+  // 5) 새로 온 사람
+  const n = await open(S, 'new@example.com'); await n.page.click('.tabbar [data-tab="list"]'); await sleep(n.page, 400);
+  ok(!!(await n.page.$('#title [data-lk="in"]')), '처음 온 계정에도 보임'); await n.close(); fs.unlinkSync(f);
 });
 
 (async () => {
