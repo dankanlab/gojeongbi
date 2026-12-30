@@ -127,6 +127,9 @@ body.on-cal .top h1 { flex: 1 0 auto; }
 .welcome h2 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -.04em; line-height: 1.35; }
 .welcome p { margin: 6px 0 16px; font-size: 13px; color: var(--sub); }
 .welcome .btn { width: 100%; }
+.welcome.wi { padding-bottom: 4px; }
+.welcome .wsal { display: flex; align-items: center; justify-content: center; gap: 1px; width: 100%; height: 44px; font-size: 14px; font-weight: 700; color: var(--accent-text); }
+.welcome .wsal svg { width: 14px; height: 14px; }
 
 /* 달력 */
 /* 이 달 한 장: 위에 요약(더 낼 돈), 아래에 달력 */
@@ -170,14 +173,17 @@ body.on-cal .top h1 { flex: 1 0 auto; }
 .hero .bar i { display: block; height: 100%; border-radius: 3px; background: var(--ok); transition: width .3s ease; }
 
 /* 요약 맨 아래 한 줄: 이 달 수입과, 고정비를 빼고 남는 돈. 누르면 수입 목록 */
-.incr { display: flex; align-items: center; flex-wrap: wrap; gap: 0 10px; width: 100%; min-height: 44px; margin-top: 10px; border-top: 1px solid var(--line); font-size: 13px; color: var(--sub); }
+.incr { display: flex; align-items: center; flex-wrap: wrap; gap: 0 10px; width: 100%; min-height: 44px; margin-top: 6px; border-top: 1px solid var(--line); font-size: 13px; color: var(--sub); }
+/* 이 줄이 있어도 첫 화면이 한 화면에 끝나게(360×760) 위아래 빈틈을 줄임 */
+.hero.winc { padding-bottom: 0; }
+.hero.winc + .cal { padding-top: 0; }
 .incr > span { flex: none; white-space: nowrap; }
 .incr > .net { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; }
 .incr b { font-weight: 700; color: var(--ink); }
 .incr b.inc { color: var(--in); }
 .incr b.neg { color: var(--red-text); }
 .incr svg { width: 14px; height: 14px; margin-right: -4px; color: var(--muted); }
-.incr.hint { flex-wrap: nowrap; gap: 0; }
+.incr.ihint { flex-wrap: nowrap; gap: 0; }
 .incr .ih { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 44px; font-size: 13px; color: var(--sub); text-align: left; white-space: nowrap; }
 .incr .ih .go { flex: none; display: inline-flex; align-items: center; gap: 1px; padding: 0 6px; font-weight: 700; color: var(--accent-text); }
 .incr .ih .go svg { margin: 0; color: inherit; }
@@ -2384,13 +2390,14 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
     occ.forEach(function (o) { if (o.amt != null) { total += o.amt; if (o.st === 'paid') paidSum += o.amt; if (isUncA(o.it)) { uncTot = true; if (o.st !== 'paid') uncLeft = true; } } });
     var left = total - paidSum;
     var net = inSum - total;
-    var incRow = !inM.length ? (incHint() && total > 0 ? '<div class="incr hint"><button type="button" class="ih" data-act="incadd"><span>월급을 넣으면 남는 돈도 보여요</span><span class="go">넣기' + R_SVG + '</span></button><button type="button" class="ix" data-act="incx" aria-label="이 안내 숨기기">' + X_SVG + '</button></div>' : '') : '<button class="incr" type="button" data-act="inclist"><span>수입 <b class="inc">' + won(inSum) + '</b></span>' +
+    var incRow = !inM.length ? (incHint() && total > 0 ? '<div class="incr ihint"><button type="button" class="ih" data-act="incadd"><span>월급을 넣으면 남는 돈도 보여요</span><span class="go">넣기' + R_SVG + '</span></button><button type="button" class="ix" data-act="incx" aria-label="이 안내 숨기기">' + X_SVG + '</button></div>' : '') : '<button class="incr" type="button" data-act="inclist"><span>수입 <b class="inc">' + won(inSum) + '</b></span>' +
       '<span class="net">' + (net < 0 ? '모자란 돈' : '남는 돈') + ' <b' + (net < 0 ? ' class="neg"' : '') + '>' + uw(won(Math.abs(net)), uncTot) + '</b>' + R_SVG + '</span></button>';
     $('sumline').innerHTML = (total > 0
       ? '<div class="hr"><span class="lb">' + m + '월에 더 낼 돈</span><span class="tot">전체 ' + uw(won(total), uncTot) + '</span></div>' +
         '<div class="hr"><div class="num' + (uncLeft && left > 0 ? ' unc' : '') + '" data-fit="hero" data-short="' + esc(wonShort(left)) + '">' + num(left) + '<small>원</small></div><span class="pd"><b>' + won(paidSum) + '</b> 냈어요</span></div>' +
         '<div class="bar" role="img" aria-label="' + Math.round(paidSum / total * 100) + '% 냈어요"><i style="width:' + (paidSum / total * 100).toFixed(1) + '%"></i></div>'
       : '') + incRow;
+    $('sumline').classList.toggle('winc', !!incRow);
     fitAll($('sumline'));
     rollNum($('sumline').querySelector('.num'), total > 0 ? left : null, y + '-' + m);
 
@@ -2772,11 +2779,12 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
     var box = $('welcome');
     var show = !!S && !S.items.some(function (x) { return !x.sep; });
     if (!show) { if (box._on) { box.innerHTML = ''; box._on = false; } return; }
-    var mark = S.calOn ? 'cal' : 'plain';   // 캘린더 연동이 켜져 있으면 그것도 알려줌 (켜고 끄면 문구도 바뀜)
+    var sal = incReady() && !incs().length;   // 월급부터 적고 싶은 사람도 여기서 바로
+    var mark = (S.calOn ? 'cal' : 'plain') + (sal ? '+in' : '');   // 캘린더 연동이 켜져 있으면 그것도 알려줌 (켜고 끄면 문구도 바뀜)
     if (box._on === mark) return;
     box._on = mark;
-    box.innerHTML = '<div class="welcome"><h2>매달 나가는 돈,<br>한 번만 적어두세요</h2><p>종류를 고르고 금액과 결제일만 적으면 달력에 나와요.' + (S.calOn ? '<br>내 구글 캘린더에도 자동으로 들어가요.' : '') + '</p>' +
-      '<button class="btn primary" type="button" id="wAdd">' + PLUS_SVG + '첫 고정비 넣기</button></div>';
+    box.innerHTML = '<div class="welcome' + (sal ? ' wi' : '') + '"><h2>매달 나가는 돈,<br>한 번만 적어두세요</h2><p>종류를 고르고 금액과 결제일만 적으면 달력에 나와요.' + (S.calOn ? '<br>내 구글 캘린더에도 자동으로 들어가요.' : '') + '</p>' +
+      '<button class="btn primary" type="button" id="wAdd">' + PLUS_SVG + '첫 고정비 넣기</button>' + (sal ? '<button class="wsal" type="button">월급부터 넣기' + R_SVG + '</button>' : '') + '</div>';
   }
   /** 상세의 '내는 방법' 줄. 자동이체 칸이 비어서 짐작한 거면 작게 알려줌 */
   function payKv(it) {
@@ -6071,6 +6079,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
   $('home').addEventListener('click', onRowClick);
   $('welcome').addEventListener('click', function (e) {
     if (S && e.target.closest('#wAdd')) openAdd();
+    else if (S && e.target.closest('.wsal')) incForm(null);
   });
   $('calPrev').onclick = function () { moveMonth(-1); };
   $('calNext').onclick = function () { moveMonth(1); };

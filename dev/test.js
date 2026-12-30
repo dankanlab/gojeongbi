@@ -1390,8 +1390,19 @@ t('layout-heights', async () => {
   await sleep(p2, 900);
   const e = await p2.evaluate(() => { const tb = document.querySelector('.tabbar').getBoundingClientRect(), last = document.querySelector('#tab-cal').lastElementChild.getBoundingClientRect(); return { over: Math.round(last.bottom + window.scrollY - tb.top), btn: !!document.getElementById('wAdd') }; });
   ok(e.btn && e.over <= 0, '처음 쓰는 사람 첫 화면(320×640): 스크롤 없이 한 화면 (' + e.over + 'px)');
+  const ws = await p2.evaluate(() => { const b = document.querySelector('.welcome .wsal'); return b ? b.innerText.trim() + '|' + Math.round(b.getBoundingClientRect().height) : ''; });
+  ok(ws === '월급부터 넣기|44', '빈 계정 첫 화면에도 월급 넣는 단추: ' + ws);
   await p2.click('#wAdd'); await sleep(p2, 450);
   ok((await sheetInfo(p2)).grid, '"첫 고정비 넣기" → 분류 고르기');
+  // 빈 계정에서 월급부터: 넣고 나면 단추는 사라지고 달력·요약에 보임
+  await back(p2); await p2.click('.welcome .wsal'); await sleep(p2, 450);
+  ok(await sheetTitle(p2) === '새 수입', '"월급부터 넣기" → 새 수입 창');
+  await p2.click('#incPre [data-n="월급"]'); await p2.fill('#incAmt', '3200000'); await p2.click('#incDayBtn'); await sleep(p2, 350);
+  await p2.click('[role="dialog"][aria-label="받는 날"] [data-d="25"]'); await sleep(p2, 350); await p2.click('#incSave'); await h2.idle(900);
+  const w2 = await p2.evaluate(() => ({ sal: !!document.querySelector('.welcome .wsal'), add: !!document.getElementById('wAdd'), sum: document.getElementById('sumline').innerText.replace(/\s+/g, ' '), cell: (document.querySelector('.cd[data-day="2026-11-25"] .inc') || {}).textContent }));
+  ok(!w2.sal && w2.add && w2.cell === '+320만' && /수입 3,200,000원/.test(w2.sum), '월급만 넣어도 달력과 요약에 보임: ' + JSON.stringify(w2));
+  await h2.shot('empty-income');
+  ok(realErrors(h2).length === 0, '빈 계정 화면 오류 0건 ' + JSON.stringify(realErrors(h2)));
   await h2.close();
 });
 
@@ -3884,7 +3895,7 @@ t('income-form', async () => {
   const h = await H.open(LIFE); const p = h.page; await sleep(p, 1300);
   const inc = () => h.gas.call(h.email, 'api_load', [true]).income;
   // 수입을 안 적은 사람: 달력 칸은 그대로, 요약 밑에 안내 한 줄 (✕로 숨기고 되돌리기)
-  const hint = () => p.evaluate(() => { const e = document.querySelector('.incr.hint'); if (!e) return ''; const a = e.querySelector('.ih').getBoundingClientRect(), x = e.querySelector('.ix').getBoundingClientRect(); return e.innerText.replace(/\s+/g, ' ').trim() + '|' + Math.round(Math.min(a.height, x.height, x.width)) + '|' + (a.right <= x.left + 1); });
+  const hint = () => p.evaluate(() => { const e = document.querySelector('.incr.ihint'); if (!e) return ''; const a = e.querySelector('.ih').getBoundingClientRect(), x = e.querySelector('.ix').getBoundingClientRect(); return e.innerText.replace(/\s+/g, ' ').trim() + '|' + Math.round(Math.min(a.height, x.height, x.width)) + '|' + (a.right <= x.left + 1); });
   ok(/월급을 넣으면 남는 돈도 보여요 ?넣기\|44\|true/.test(await hint()) && !(await p.$('.cd .inc')), '수입을 안 적었으면 요약 밑에 안내 한 줄만: ' + await hint());
   await p.click('#calNext'); await sleep(p, 350); ok(!(await hint()), '다른 달에는 안내 없음'); await p.click('#calPrev'); await sleep(p, 350);
   await p.click('.incr .ix'); await sleep(p, 300); ok(!(await hint()), '✕ → 안내 숨김');
@@ -3921,7 +3932,7 @@ t('income-form', async () => {
   let ts = await toastState(p); ok(/월급을 넣었어요/.test(ts.txt) && ts.btn === '되돌리기', '알림: ' + ts.txt);
   ok(evDays(h.gas, h.email, /^월급 들어오는 날/).includes('2026-12-24'), '구글 캘린더(가짜)에도 들어감, 12/25는 공휴일이라 12/24');
   await p.click('#toastBtn'); await h.idle(900);
-  ok(!inc().length && !(await p.$('.incr:not(.hint)')), '되돌리기 → 서버·화면에서 빠짐');
+  ok(!inc().length && !(await p.$('.incr:not(.ihint)')), '되돌리기 → 서버·화면에서 빠짐');
   ok(realErrors(h).length === 0, '화면 오류 0건 ' + JSON.stringify(realErrors(h)));
   await h.close();
 });
@@ -4110,10 +4121,10 @@ t('server-update-result', async () => {
   // 4) 진짜 바뀜
   S.live = true; await p.click('#toastBtn'); await p.waitForLoadState('load').catch(() => {}); await o.idle(1500); await sleep(p, 2500);
   ts = await toastState(p); ok(/업데이트 끝났어요/.test(ts.txt) && !ts.sticky, '새 서버가 답하는 걸 본 뒤에만 끝났다고 함: ' + ts.txt);
-  ok(!(await p.$('#upb.on')) && !!(await p.$('.incr.hint')), '업데이트 띠가 사라지고 주인 화면에 수입이 생김');
+  ok(!(await p.$('#upb.on')) && !!(await p.$('.incr.ihint')), '업데이트 띠가 사라지고 주인 화면에 수입이 생김');
   // 다른 계정은 앱을 다시 열기만 하면 됨 (지난 화면이 기기에 남아 있어도)
   await gp.reload(); await q.idle(1200); await sleep(gp, 900);
-  ok(!!(await gp.$('.incr.hint')) && q.gas.call(GUEST, 'api_load', [true]).items.length > 5, '다른 계정: 앱을 다시 열면 수입이 보이고 적어둔 목록은 그대로');
+  ok(!!(await gp.$('.incr.ihint')) && q.gas.call(GUEST, 'api_load', [true]).items.length > 5, '다른 계정: 앱을 다시 열면 수입이 보이고 적어둔 목록은 그대로');
   await gp.click('.tabbar [data-tab="list"]'); await sleep(gp, 400); ok(!!(await gp.$('#title [data-lk="in"]')), '다른 계정 목록 탭에도 "수입"');
   ok(!realErrors(o).length && !realErrors(q).length, '화면 오류 0건 ' + JSON.stringify(realErrors(o).concat(realErrors(q))));
   await o.close(); await q.close();
