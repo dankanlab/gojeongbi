@@ -135,7 +135,7 @@ body.on-cal .top h1 { flex: 1 0 auto; }
 /* 이 달 한 장: 위에 요약(더 낼 돈), 아래에 달력 */
 .mo { background: var(--card); border-radius: var(--r-card); margin-bottom: 4px; overflow: hidden; }
 .cal { padding: 10px 10px 4px; touch-action: pan-y; }
-.cg { display: grid; grid-template-columns: repeat(7, 1fr); }
+.cg { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .wd { font-size: 12px; font-weight: 600; color: var(--muted); text-align: center; padding: 0 0 6px; }
 .wd.sun { color: var(--sun); } .wd.sat { color: var(--sat-h); }
 .cd { height: 44px; display: flex; flex-direction: column; align-items: center; padding-top: 2px; border-top: 1px solid var(--line); position: relative; }
@@ -150,11 +150,15 @@ body.on-cal .top h1 { flex: 1 0 auto; }
 .cd .a.paid { color: var(--muted); font-weight: 500; }
 .cd .a.paid svg { width: 8px; height: 8px; color: var(--ok); }
 .cd .a.over { color: var(--red-text); font-weight: 700; }
-.cd .a.inc { color: var(--in); font-weight: 700; }
+/* 들어오는 돈: 글자색만으론 작은 칸에서 결제와 헷갈려서 옅은 파랑 바탕을 깖 */
+.cd .a.inc { padding: 0 3px; margin-top: 1px; border-radius: 5px; background: var(--in-soft); color: var(--in); font-weight: 700; }
 /* 나가는 돈과 들어오는 돈이 같은 날이면 금액이 두 줄 (그 주만 칸이 조금 길어짐) */
 .cd.two { height: 57px; }
 .cd.two .a { line-height: 13px; }
 .cd.sel:has(.inc)::before { inset: 2px 1px; }
+.cd.sel .a.inc { background: none; }   /* 고른 날은 이미 바탕이 있어서 겹치지 않게 */
+@media (max-width: 380px) { .cd .a.inc { padding: 0 2px; } }
+@media (max-width: 340px) { .cd .a.inc { padding: 0 1px; letter-spacing: -.06em; } }
 .cd[data-day] { cursor: pointer; }
 
 /* 맨 위 요약: 이 달에 더 낼 돈(큰 숫자) + 낸 만큼 차는 막대 */
@@ -863,7 +867,7 @@ body.setup-on .tabbar, body.setup-on #sync, body.setup-on #calNav { display: non
 .newr .din { text-align: center; font-weight: 600; }
 .newr input:focus { background: var(--sel); }
 </style>
-<script>window.FC_CONFIG = {"clientId": "834578695151-gafmlsms6nje66428kmftb45q2pvcpno.apps.googleusercontent.com", "otherId": "AKfycbxHWUwFcdH0w-i-sOxJqR06jpWZ53kKngbFFhpd3pIi5Q4Me02Mslou-IWAJm6qmHtknQ", "otherScript": "1xbaEsaj6b-3q5zkbZ4gBdHzNpynpr5VQZeY42iSwM4Ej_WlEwg4rmS3q", "serverVer": 15, "contact": "dankanlab@gmail.com", "build": 53, "slim": true, "verified": false};</script>
+<script>window.FC_CONFIG = {"clientId": "834578695151-gafmlsms6nje66428kmftb45q2pvcpno.apps.googleusercontent.com", "otherId": "AKfycbxHWUwFcdH0w-i-sOxJqR06jpWZ53kKngbFFhpd3pIi5Q4Me02Mslou-IWAJm6qmHtknQ", "otherScript": "1xbaEsaj6b-3q5zkbZ4gBdHzNpynpr5VQZeY42iSwM4Ej_WlEwg4rmS3q", "serverVer": 15, "contact": "dankanlab@gmail.com", "build": 54, "slim": true, "verified": false};</script>
 <script>
 /* 설치용 앱: 구글 로그인(계정 고르기) + 고른 계정으로 Apps Script 함수 실행.
  * 앱 화면은 google.script.run 으로 서버를 부르는데, 여기서 그걸 'Apps Script API(scripts.run)' 호출로 바꿔 끼움.
