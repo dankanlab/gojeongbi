@@ -3821,6 +3821,248 @@ t('cancel-320-dark', async () => {
   }
 });
 
+/* ---------- 고정 수입 (월급처럼 정해진 날 들어오는 돈, 2026-12-30) ---------- */
+const INC = (o) => Object.assign({ id: 'i_1', name: '월급', amt: 3200000, n: 1, day: 25, base: '', roll: 0, from: '2026-11-01', end: '', acc: '', memo: '' }, o);
+const putInc = (g, who, o) => g.call(who, 'api_income', [{ put: INC(o) }]);
+const evDays = (g, who, re) => g.events(who).filter((e) => re.test(e.title)).map((e) => new Date(e.start.getTime() + 9 * 36e5).toISOString().slice(0, 10)).sort();
+const syncAll = (g, who) => { let r; for (let k = 0; k < 90; k++) { r = g.call(who, 'api_sync', [true]); if (!r.more) break; } return r; };
+const withIncome = (...list) => Object.assign({}, LIFE, { afterSeed: (g, who) => { LIFE.afterSeed(g, who); list.forEach((o) => { const r = putInc(g, who, o); if (!r.ok) throw new Error(r.error); }); } });
+const lkIn = async (p) => { await p.click('.tabbar [data-tab="list"]'); await sleep(p, 400); await p.click('[data-lk="in"]'); await sleep(p, 400); };
+
+t('income-server', async () => {
+  const hol = { '2026-12-25': '크리스마스', '2027-01-01': '신정' };
+  const g = GAS.create({ strict: true, holidays: hol }); g.setNow('2026-12-30');
+  let r = g.call(ME, 'api_load', [false]);
+  ok(r.ver >= 15 && Array.isArray(r.income) && !r.income.length, '처음엔 수입이 빈 목록');
+  ok(/이름/.test(putInc(g, ME, { name: ' ' }).error) && /금액/.test(putInc(g, ME, { amt: 0 }).error) && /받는 날/.test(putInc(g, ME, { day: 0 }).error) && /받는 날/.test(putInc(g, ME, { n: 0 }).error), '빈 이름·금액·받는 날은 저장 안 하고 이유를 줌');
+  r = putInc(g, ME, { from: '2026-12-01', roll: -1, acc: '토스뱅크 7788' }); ok(r.ok && r.income.length === 1, '월급 저장');
+  ok(putInc(g, ME, { from: '2026-12-01', roll: -1, acc: '토스뱅크 7788' }).income.length === 1, '같은 걸 두 번 보내도 하나 (끊겨서 다시 보낼 때)');
+  ok(/이미/.test(putInc(g, ME, { id: 'i_2' }).error), '같은 이름은 안 됨');
+  ok(putInc(g, ME, { id: 'i_3', name: '과외', n: 0, base: '2027-01-08', amt: 80000 }).ok && putInc(g, ME, { id: 'i_4', name: '상여금', n: 6, day: 31, base: '2027-02-28', roll: 1, amt: 9000000 }).ok, '매주·6개월 저장');
+  r = syncAll(g, ME); ok(r.ok && !r.more, '캘린더 맞추기 끝남');
+  const pay = evDays(g, ME, /^월급/);
+  ok(pay.includes('2027-01-25') && pay.includes('2027-04-23') && !pay.includes('2027-04-25'), '일요일(4/25)이면 앞 평일(4/23)로: ' + pay.slice(0, 5).join(', '));
+  const wk = evDays(g, ME, /^과외/); ok(wk.length > 50 && wk.includes('2027-01-08') && wk.every((d) => new Date(d + 'T00:00:00Z').getUTCDay() === 5), '매주 금요일: ' + wk.slice(0, 3).join(', '));
+  ok(evDays(g, ME, /^상여금/).join() === '2027-03-01,2027-08-31', '6개월마다 말일, 일요일이면 뒤 평일: ' + evDays(g, ME, /^상여금/).join(', '));
+  const e = g.events(ME).filter((x) => /^월급/.test(x.title))[0];
+  ok(e.title === '월급 들어오는 날' && e.color === '9' && !/3,?200,?000|320만/.test(e.title + e.desc) && /토스뱅크 7788/.test(e.desc), '캘린더엔 들어오는 날만, 금액은 안 적음: ' + JSON.stringify(e.desc.split('\n').slice(0, 3)));
+  // 결제 수단 이름을 바꾸거나 지우면 수입에도
+  g.call(ME, 'api_accounts', [[{ name: '토스뱅크 7788', memo: '', from: '' }]]);
+  r = g.call(ME, 'api_accounts', [[{ name: '월급 통장', memo: '', from: '토스뱅크 7788' }]]);
+  ok(r.income.find((x) => x.name === '월급').acc === '월급 통장', '결제 수단 이름을 바꾸면 수입의 들어오는 곳도 같이');
+  r = g.call(ME, 'api_accounts', [[]]); ok(r.income.find((x) => x.name === '월급').acc === '', '결제 수단을 지우면 들어오는 곳은 비움');
+  r = g.call(ME, 'api_income', [{ del: 'i_1' }]); ok(r.ok && r.income.length === 2, '삭제');
+  ok(g.call(ME, 'api_income', [{ del: 'i_1' }]).ok, '두 번 삭제해도 오류 없음');
+  syncAll(g, ME); ok(!evDays(g, ME, /^월급/).length, '지우면 캘린더 일정도 빠짐');
+  for (let i = 0; i < 13; i++) putInc(g, ME, { id: 'm' + i, name: '수입' + i });
+  ok(/15개/.test(putInc(g, ME, { id: 'm99', name: '하나 더' }).error), '15개까지: ' + putInc(g, ME, { id: 'm99', name: '하나 더' }).error);
+  ok(!g.call(B_ACC, 'api_load', [false]).income.length, '다른 계정에는 안 보임');
+  g.call(ME, 'api_wipe', [false]); ok(!g.call(ME, 'api_load', [false]).income.length, '내 자료 모두 지우기를 하면 수입도 지워짐');
+});
+
+/* 매월 항목이 스무 개쯤 넘으면 '만든 일정' 기록이 저장 칸 하나(9KB)를 넘어 캘린더 맞추기가 통째로 실패하던 것 */
+t('cal-many-items', async () => {
+  const g = GAS.create({ strict: true }); g.setNow('2026-12-01'); g.call(ME, 'api_load', [false]);
+  for (let i = 0; i < 40; i++) add(g, { n: '유튜브 프리미엄 가족 요금제 ' + i, cat: '구독', amt: 1000 + i, day: 1 + i % 28 });
+  const r = syncAll(g, ME);
+  ok(r.ok && !r.more && g.events(ME).length >= 40 * 11, '매월 항목 40개도 캘린더에 다 들어감: 일정 ' + g.events(ME).length + '개');
+  ok(!g.state.log.some((x) => /PROP_TOO_BIG/.test(x)), '저장 칸 한도(9KB)를 안 넘음: ' + JSON.stringify(g.state.log.slice(0, 2)));
+  const n = g.events(ME).length, r2 = syncAll(g, ME);
+  ok(r2.ok && g.events(ME).length === n, '한 번 더 맞춰도 일정이 겹쳐 생기지 않음');
+  // 옛 서버(v14)가 적어 둔 모양({'항목|날짜': 1})도 읽음: 사용자가 캘린더에서 직접 지운 일정을 다시 만들면 안 됨
+  const o = GAS.create({ strict: true }); o.setNow('2026-12-01'); o.call(ME, 'api_load', [false]);
+  add(o, { n: '넷플릭스', cat: '구독', amt: 17000, day: 3 }); syncAll(o, ME);
+  const pr = o.user(ME).props, now = JSON.parse(pr.cal_created), v14 = {};
+  Object.keys(now).forEach((k) => String(now[k]).split(' ').forEach((d) => { v14[k + '|' + d.slice(0, 4) + '-' + d.slice(4, 6) + '-' + d.slice(6)] = 1; }));
+  pr.cal_created = JSON.stringify(v14);
+  const ev = o.user(ME).events.filter((e) => !e.deleted), cnt = ev.length; ev[2].deleted = true;
+  syncAll(o, ME);
+  ok(cnt > 10 && o.events(ME).length === cnt - 1, '옛 서버의 기록을 이어받음: 직접 지운 일정은 다시 안 생김 (' + cnt + ' → ' + o.events(ME).length + ')');
+});
+
+t('income-form', async () => {
+  const h = await H.open(LIFE); const p = h.page; await sleep(p, 1300);
+  const inc = () => h.gas.call(h.email, 'api_load', [true]).income;
+  ok(!(await p.$('.incr')) && !(await p.$('.cd .inc')), '수입을 안 적었으면 달력은 원래 그대로');
+  await p.click('#addBtn'); await sleep(p, 450);
+  ok(await p.evaluate(() => document.querySelectorAll('#sheetBody .incadd').length === 1 && /어떤 고정비/.test(document.getElementById('sheetTitle').textContent)), '+ 창에 분류는 그대로, 맨 아래 "들어오는 돈 넣기"');
+  await p.click('#incGo'); await sleep(p, 450); ok(await sheetTitle(p) === '새 수입', '누르면 새 수입 창');
+  await back(p); ok(/어떤 고정비/.test(await sheetTitle(p)) && await sheetOn(p), '뒤로 가기 → 분류 고르기로');
+  await p.click('#incGo'); await sleep(p, 450);
+  await p.click('#incSave'); await sleep(p, 250);
+  const e1 = await p.evaluate(() => [...document.querySelectorAll('#sheetBody .badf')].map((f) => f.querySelector('label').textContent + ':' + f.lastElementChild.className + ':' + f.lastElementChild.textContent));
+  ok(e1.length === 3 && e1.every((x) => /:fe:./.test(x)) && !inc().length, '안 적은 칸 3개 모두 바로 밑에 이유: ' + e1.map((x) => x.replace(':fe:', ' → ')).join(' / '));
+  await p.click('#incPre [data-n="월급"]'); await p.fill('#incAmt', '3200000');
+  ok(await p.inputValue('#incAmt') === '3,200,000' && await p.inputValue('#incName') === '월급', '이름은 골라서, 금액은 쉼표 자동');
+  await p.click('#incDayBtn'); await sleep(p, 350);
+  const dp = await p.evaluate(() => { const d = [...document.querySelectorAll('[role="dialog"]')].find((x) => x.getAttribute('aria-label') === '받는 날'); return d && { t: d.querySelector('h3').textContent, s: d.querySelector('.dpsub').textContent, none: getComputedStyle(d.querySelector('[data-a="none"]')).display }; });
+  ok(dp && dp.t === '받는 날' && /들어와요/.test(dp.s) && dp.none === 'none', '숫자판 문구도 수입에 맞게: ' + JSON.stringify(dp));
+  await back(p); ok(await sheetTitle(p) === '새 수입' && await sheetOn(p), '숫자판에서 뒤로 가기 → 숫자판만 닫힘');
+  await p.click('#incDayBtn'); await sleep(p, 350); await p.click('[role="dialog"][aria-label="받는 날"] [data-d="25"]'); await sleep(p, 350);
+  ok(await p.textContent('#incDayTxt') === '매월 25일' && /다음은 11월 25일 \(수\) · 2일 남음/.test(await p.textContent('#incPv')), '고르면 다음 들어오는 날을 바로 알려줌: ' + await p.textContent('#incPv'));
+  ok(!(await p.$('#sheetBody .badf')), '채운 칸은 빨간 표시가 사라짐');
+  await p.click('#incRoll [data-v="-1"]'); await p.click('#moreBtn'); await sleep(p, 300);
+  const accs = await p.evaluate(() => [...document.querySelectorAll('#incAcc .chip')].map((b) => b.getAttribute('data-v')));
+  ok(accs.length && !accs.some((a) => /카드/.test(a)), '들어오는 곳은 적어 둔 결제 수단에서 고르기만, 카드는 뺌: ' + accs.join(', '));
+  await p.click('#incAcc .chip[data-v="토스뱅크 7788"]');
+  await p.click('#incSave'); await h.idle(900);
+  let x = inc()[0];
+  ok(inc().length === 1 && x.amt === 3200000 && x.day === 25 && x.roll === -1 && x.acc === '토스뱅크 7788' && x.from === '2026-11-01', '서버에 저장됨: ' + JSON.stringify(x));
+  const cal = await p.evaluate(() => ({ cell: (document.querySelector('.cd[data-day="2026-11-25"] .inc') || {}).textContent, both: document.querySelectorAll('.cd[data-day="2026-11-25"] .a').length, sum: (document.querySelector('.incr') || {}).innerText, tot: document.querySelector('#sumline').innerText }));
+  const total = Number(/전체 ([\d,]+)원/.exec(cal.tot)[1].replace(/,/g, '')), net = Number(/남는 돈\s*([\d,]+)원/.exec(cal.sum)[1].replace(/,/g, ''));
+  ok(cal.cell === '+320만' && cal.both === 2, '달력 25일 칸에 결제와 들어오는 돈 둘 다: ' + cal.cell);
+  ok(net === 3200000 - total, '남는 돈 = 수입 − 이 달 고정비 전체 (' + net + ' = 3200000 − ' + total + ')');
+  let ts = await toastState(p); ok(/월급을 넣었어요/.test(ts.txt) && ts.btn === '되돌리기', '알림: ' + ts.txt);
+  ok(evDays(h.gas, h.email, /^월급 들어오는 날/).includes('2026-12-24'), '구글 캘린더(가짜)에도 들어감, 12/25는 공휴일이라 12/24');
+  await p.click('#toastBtn'); await h.idle(900);
+  ok(!inc().length && !(await p.$('.incr')), '되돌리기 → 서버·화면에서 빠짐');
+  ok(realErrors(h).length === 0, '화면 오류 0건 ' + JSON.stringify(realErrors(h)));
+  await h.close();
+});
+
+t('income-list-back', async () => {
+  const h = await H.open(withIncome({ acc: '토스뱅크 7788', roll: -1 }, { id: 'i_2', name: '과외', n: 0, base: '2026-11-07', amt: 80000 }, { id: 'i_3', name: '상여금', n: 12, day: 24, base: '2026-12-24', amt: 1200000 })); const p = h.page; await sleep(p, 1300);
+  const st = () => p.evaluate(() => ({ tab: document.querySelector('.tab.on').id, inn: document.body.classList.contains('lk-in'), list: document.getElementById('list').offsetParent !== null, inc: document.getElementById('incBox').offsetParent !== null }));
+  const inc = () => h.gas.call(h.email, 'api_load', [true]).income;
+  // 달력 요약 → 수입 목록 → 뒤로 가기 한 번에 달력
+  await p.click('.incr'); await sleep(p, 450);
+  let s = await st(); ok(s.tab === 'tab-list' && s.inn && s.inc && !s.list, '달력의 "남는 돈" 줄 → 수입 목록 바로 열림');
+  await back(p); s = await st(); ok(s.tab === 'tab-cal' && !s.inn, '뒤로 가기 한 번에 달력으로');
+  // 목록 탭은 늘 고정비 목록부터
+  await p.click('.tabbar [data-tab="list"]'); await sleep(p, 400);
+  s = await st(); ok(s.list && !s.inc, '목록 탭을 누르면 고정비 목록이 먼저 (원래대로)');
+  await p.click('[data-lk="in"]'); await sleep(p, 400); s = await st(); ok(s.inc && !s.list, '"수입" 누르면 수입');
+  const rows = await p.evaluate(() => [...document.querySelectorAll('#incBox .inl')].map((r) => r.innerText.replace(/\s+/g, ' ')));
+  ok(rows.length === 3 && rows.every((r, i) => r.indexOf(String(i + 1)) === 0), '번호 1·2·3, 다음 들어오는 날 순서: ' + rows.join(' | '));
+  const av = await p.evaluate(() => [...document.querySelectorAll('.avgc .kl2 b')].map((b) => Number(b.textContent.replace(/[^\d]/g, ''))));
+  ok(av[0] === Math.round(3200000 + 80000 * 52 / 12 + 100000) && av[2] === av[0] - av[1], '한 달 평균: 매주는 52주/12, 매년은 /12, 남는 돈 = 수입 − 고정비 ' + JSON.stringify(av));
+  await back(p); s = await st(); ok(s.tab === 'tab-list' && s.list, '뒤로 가기 → 고정비 목록');
+  await back(p); s = await st(); ok(s.tab === 'tab-cal', '또 뒤로 가기 → 달력');
+  // 고정비 목록에서 줄을 펼친 채 수입으로 갔다 와도 뒤로 가기가 헛돌지 않음
+  await p.click('.tabbar [data-tab="list"]'); await sleep(p, 400); await p.click('#list .row.tr[data-name="월세"] .tc.nmc'); await sleep(p, 400);
+  await p.click('[data-lk="in"]'); await sleep(p, 600); await back(p); s = await st(); ok(s.tab === 'tab-list' && s.list, '줄 펼친 채 수입 → 뒤로 가기 → 고정비 목록');
+  await back(p); s = await st(); ok(s.tab === 'tab-cal', '→ 뒤로 가기 → 달력 (헛도는 칸 없음)');
+  // 고치기·삭제·되돌리기
+  await lkIn(p); await p.click('[data-inc="i_1"] .tg'); await sleep(p, 450);
+  ok(await sheetTitle(p) === '수입 고치기' && await p.inputValue('#incAmt') === '3,200,000' && await p.evaluate(() => document.querySelector('#incRoll .on').textContent) === '앞 평일', '줄을 누르면 적은 값이 그대로 든 고치기 창');
+  await p.fill('#incAmt', '3500000'); await p.click('#incSave'); await h.idle(900);
+  ok(inc().find((x) => x.id === 'i_1').amt === 3500000 && inc().length === 3, '금액 고침');
+  await p.click('#toastBtn'); await h.idle(900); ok(inc().find((x) => x.id === 'i_1').amt === 3200000, '되돌리면 원래 금액');
+  await p.click('[data-inc="i_2"] .tg'); await sleep(p, 450);
+  ok(await p.textContent('#incDel') === '삭제하기', '삭제 문구는 "삭제하기"');
+  await p.click('#incDel'); await h.idle(900); ok(inc().length === 2 && !(await p.$('[data-inc="i_2"]')), '삭제됨');
+  await p.click('#toastBtn'); await h.idle(900); ok(inc().length === 3 && !!(await p.$('[data-inc="i_2"]')), '되돌리면 다시 나옴');
+  // 수입 화면의 + 는 새 수입, 같은 이름은 막음
+  await p.click('#addBtn'); await sleep(p, 450); ok(await sheetTitle(p) === '새 수입', '수입 화면에서 + → 새 수입 창');
+  await p.click('#incPre [data-n="월급"]'); await p.fill('#incAmt', '1'); await p.click('#incDayBtn'); await sleep(p, 350); await p.click('[role="dialog"][aria-label="받는 날"] [data-d="1"]'); await sleep(p, 350);
+  await p.click('#incSave'); await sleep(p, 250);
+  ok(/이미 있어요/.test(await p.textContent('#sheetBody .badf .fe')) && inc().length === 3, '같은 이름은 그 칸 밑에 이유를 보여주고 저장 안 함');
+  await back(p); ok(!(await sheetOn(p)) && (await st()).inc, '뒤로 가기 → 창만 닫히고 수입 화면 그대로');
+  await p.click('.tabbar [data-tab="my"]'); await sleep(p, 400); await p.click('.tabbar [data-tab="list"]'); await sleep(p, 400);
+  s = await st(); ok(s.list && !s.inc, '다른 탭에 갔다 오면 다시 고정비 목록부터');
+  // 쓰는 결제 수단으로 셈 + 지웠다 되돌리면 수입도 다시
+  await openMy(p); await p.click('#mAcc'); await sleep(p, 400);
+  const ix = await p.evaluate(() => [...document.querySelectorAll('[data-acc]')].findIndex((b) => /토스뱅크/.test(b.textContent)));
+  await p.click('[data-acc="' + ix + '"]'); await sleep(p, 400); await p.click('#accDel'); await sleep(p, 150); await p.click('#accDel'); await h.idle(900);
+  ok(inc().find((x) => x.id === 'i_1').acc === '', '(결제 수단을 지우면 수입의 들어오는 곳이 빔)');
+  await p.click('#toastBtn'); await h.idle(1500);
+  ok(inc().find((x) => x.id === 'i_1').acc === '토스뱅크 7788' && srvItem(h, '월세').account === '토스뱅크 7788', '되돌리면 수입과 고정비 둘 다 다시 채워짐');
+  ok(realErrors(h).length === 0, '화면 오류 0건 ' + JSON.stringify(realErrors(h)));
+  await h.close();
+});
+
+t('income-look', async () => {
+  const many = [{ acc: '토스뱅크 7788', amt: 123456789, day: 25 }, { id: 'i_2', name: '블로그 광고 수익과 원고료 정산', day: 5, amt: 1275000, acc: '토스뱅크 7788' }, { id: 'i_3', name: '과외', n: 0, base: '2026-11-07', amt: 80000 }, { id: 'i_4', name: '상여금', n: 6, day: 31, base: '2026-12-31', amt: 12500000 }, { id: 'i_5', name: '지원금', day: 20, end: '2026-11-20', amt: 300000 }];
+  for (const [vp, dark] of [[SMALL, false], [VP, true]]) {
+    const tag = vp.width + (dark ? ' 어둡게' : '');
+    const h = await H.open(Object.assign({}, withIncome(...many), { viewport: vp, dark })); const p = h.page; await sleep(p, 1300);
+    const wide = () => p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    const c = await p.evaluate(() => { const R = (e) => e.getBoundingClientRect(), bad = [];
+      document.querySelectorAll('.cd').forEach((d) => { const b = R(d); d.querySelectorAll('.a').forEach((a) => { const r = R(a); if (r.bottom > b.bottom + .5) bad.push('아래 넘침 ' + a.textContent); if (r.width > b.width + 1) bad.push('옆 넘침 ' + a.textContent + ' ' + Math.round(r.width) + '/' + Math.round(b.width)); }); });
+      const s = document.querySelector('.incr'), k = [...s.children].map(R), box = R(s);
+      return { bad, h: Math.round(box.height), over: k[1].right > box.right + 5, hit: k[1].top < k[0].bottom && k[1].left < k[0].right }; });
+    ok(!c.bad.length && await wide() <= 0, tag + ' 달력 칸 두 줄도 안 넘침 ' + JSON.stringify(c.bad));
+    ok(c.h >= 44 && !c.over && !c.hit, tag + ' 수입·남는 돈 줄: 높이 ' + c.h + ', 글자끼리 안 겹침');
+    await h.shot('t-income-cal-' + vp.width);
+    await p.click('.cd[data-day="2026-11-25"]'); await sleep(p, 400);
+    ok(await p.evaluate(() => document.querySelectorAll('#home .inr').length) === 1, tag + ' 25일을 누르면 그날 들어오는 돈');
+    await lkIn(p);
+    const l = await p.evaluate(() => { const R = (e) => e.getBoundingClientRect(), bad = [];
+      document.querySelectorAll('#incBox .inl').forEach((r) => { const a = R(r.querySelector('.av')), t = R(r.querySelector('.tgs')), n = R(r.querySelector('.nl')), d = r.querySelector('.dyc'); if (a.left < t.right - 6.5 && a.left < R(r.querySelector('.tag')).right) bad.push('금액과 설명 겹침 ' + r.innerText); if (R(r.querySelector('.nm')).right > a.left) bad.push('이름과 금액 겹침'); if (d.scrollWidth > d.clientWidth + 1) bad.push('받는 날 잘림 ' + d.innerText); });
+      const tt = [...document.querySelectorAll('#title .tt')].map(R), h1 = document.getElementById('title');
+      return { bad, tt: tt.map((x) => Math.round(x.height)), gap: tt[1].left - tt[0].right >= 0, cut: h1.scrollWidth > h1.clientWidth + 1, edt: getComputedStyle(document.getElementById('editMode')).display, th: [...document.querySelectorAll('#incBox .th span')].map((s) => s.textContent).join('|'), end: document.querySelector('#incBox .inl.muted .tag').textContent }; });
+    ok(!l.bad.length && await wide() <= 0, tag + ' 수입 목록 겹침·잘림 없음 ' + JSON.stringify(l.bad));
+    ok(l.tt.every((x) => x >= 44) && l.gap && !l.cut && l.edt === 'none', tag + ' 제목 두 개 누르는 높이 44 이상, 안 잘림, 수입에선 "수정" 단추 없음');
+    ok(l.end === '끝남', tag + ' 기간이 지난 수입은 흐리게 "끝남"');
+    await h.shot('t-income-list-' + vp.width);
+    await p.click('#incBox .inl >> nth=0'); await sleep(p, 450);
+    const f = await p.evaluate(() => { const b = document.getElementById('sheetBody'); return { w: b.scrollWidth - b.clientWidth, seg: [...b.querySelectorAll('.seg button')].filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent) }; });
+    ok(f.w <= 0 && !f.seg.length, tag + ' 고치기 창 글자 안 잘림 ' + JSON.stringify(f));
+    await h.shot('t-income-form-' + vp.width);
+    ok(realErrors(h).length === 0, tag + ' 화면 오류 0건 ' + JSON.stringify(realErrors(h)));
+    await h.close();
+  }
+});
+
+t('income-edge', async () => {
+  // 1) 수입보다 나가는 돈이 많은 달, 연결 끊김
+  let h = await H.open(withIncome({ amt: 500000 })), p = h.page; await sleep(p, 1300);
+  let s = await p.evaluate(() => { const b = document.querySelector('.incr .net b'); return { t: document.querySelector('.incr .net').innerText.replace(/\s+/g, ' '), neg: b.classList.contains('neg') }; });
+  ok(/모자란 돈 [\d,]+원/.test(s.t) && s.neg, '나가는 돈이 더 많으면 "모자란 돈" 빨강: ' + s.t);
+  await lkIn(p); await p.click('[data-inc="i_1"] .tg'); await sleep(p, 450); await p.fill('#incAmt', '777000');
+  h.failNext(3); await p.click('#incSave'); await sleep(p, 700);
+  ok(/777,000/.test(await p.textContent('#incBox')), '저장을 누르면 화면엔 바로');
+  await sleep(p, 6000);
+  let ts = await toastState(p);
+  ok(ts.on && ts.btn === '다시 시도' && /500,000/.test(await p.textContent('#incBox .inl')), '끝내 연결이 안 되면 원래 금액으로 되돌리고 알림: ' + ts.txt.split('\n')[0]);
+  await p.click('#toastBtn'); await h.idle(900);
+  ok(h.gas.call(h.email, 'api_load', [true]).income[0].amt === 777000, '"다시 시도" → 저장됨');
+  await h.close();
+  // 2) 옛 서버(v14): 수입 화면이 아예 안 보이고 나머지는 그대로
+  const fs = require('fs'), os = require('os'), path = require('path');
+  const f = path.join(os.tmpdir(), 'fc-code-v14-' + process.pid + '.txt');
+  fs.writeFileSync(f, fs.readFileSync(path.join(__dirname, '..', 'setup', 'Code.gs.txt'), 'utf8').replace(/var SERVER_VER = \d+;/, 'var SERVER_VER = 14;').replace(/res\.income = incList_\(\);/, '').replace('function api_income(', 'function api_income_gone_('));
+  h = await H.open(Object.assign({}, LIFE, { gas: GAS.create({ code: f }) })); p = h.page; await sleep(p, 1300);
+  ok(h.gas.call(h.email, 'api_load', [true]).income === undefined, '(옛 서버는 수입을 모름)');
+  await p.click('#addBtn'); await sleep(p, 450); const g1 = await p.$('#incGo'); await p.click('#sheetClose'); await sleep(p, 400);
+  await p.click('.tabbar [data-tab="list"]'); await sleep(p, 400);
+  s = await p.evaluate(() => ({ t: document.getElementById('title').textContent, n: document.querySelectorAll('#title [data-lk]').length, list: document.getElementById('list').offsetParent !== null, box: document.getElementById('incBox').innerHTML }));
+  ok(!g1 && s.t === '고정비 목록' && !s.n && s.list && !s.box, '서버 업데이트 전에는 수입 단추가 어디에도 없음 (눌러서 오류 날 일이 없음)');
+  ok(realErrors(h).length === 0, '화면 오류 0건 ' + JSON.stringify(realErrors(h)));
+  await h.close(); fs.unlinkSync(f);
+  // 3) 빈 수입 화면 → 이름을 고르면 그 이름으로 창
+  h = await H.open(LIFE); p = h.page; await sleep(p, 1300); await lkIn(p);
+  ok(/정해진 날 들어오는 돈/.test(await p.textContent('#incBox')), '빈 화면엔 안내');
+  await h.shot('t-income-empty');
+  await p.click('#incBox [data-n="연금"]'); await sleep(p, 450);
+  ok(await sheetTitle(p) === '새 수입' && await p.inputValue('#incName') === '연금', '"연금"을 누르면 이름이 든 새 수입 창');
+  // 매주: 날짜를 하루 고르면 요일로
+  await p.click('#incCyc [data-v="0"]'); await sleep(p, 150); ok(/요일/.test(await p.textContent('#incDayTxt')), '매주로 바꾸면 요일을 물어봄: ' + await p.textContent('#incDayTxt'));
+  await p.click('#incDayBtn'); await sleep(p, 400); await p.locator('[data-d="28"]:visible').last().click(); await sleep(p, 400);
+  ok(await p.textContent('#incDayTxt') === '매주 토요일' && /11월 28일 \(토\)/.test(await p.textContent('#incPv')), '날짜를 하루 고르면 요일로 바뀜: ' + await p.textContent('#incPv'));
+  // 언제까지: 날짜를 안 고르고 닫으면 '계속'으로, 고르면 그날까지
+  await p.click('#moreBtn'); await sleep(p, 300); const seg = () => p.evaluate(() => document.querySelector('#incEndSeg .on').textContent + ':' + document.getElementById('incEnd').value);
+  await p.click('#incEndSeg [data-v="date"]'); await sleep(p, 400); await back(p); ok(await seg() === '계속:' && await sheetOn(p), '언제까지 → 날짜 안 고르고 뒤로 가기 → 다시 "계속"');
+  await p.click('#incEndSeg [data-v="date"]'); await sleep(p, 400); await p.locator('[data-d="30"]:visible').last().click(); await sleep(p, 400);
+  ok(await seg() === '날짜:2026-11-30', '고르면 그날까지: ' + await seg());
+  await p.click('#incCyc [data-v="1"]'); await sleep(p, 150); ok(/며칠/.test(await p.textContent('#incDayTxt')) || /매월 28일/.test(await p.textContent('#incDayTxt')), '다시 매월로: ' + await p.textContent('#incDayTxt'));
+  await h.close();
+  // 4) 파일로 저장 → 새 계정에서 불러오기
+  h = await H.open(withIncome({ acc: '토스뱅크 7788', memo: '세후' })); p = h.page; await sleep(p, 1300); await openMy(p);
+  ok(/· 수입 1개/.test(await p.evaluate(() => document.getElementById('mExport').innerText)) && /수입 금액은 안 적어요/.test(await p.evaluate(() => document.getElementById('tab-my').innerText)), '마이 탭: 파일에 수입도 들어간다고, 캘린더엔 수입 금액을 안 적는다고 알려줌');
+  const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 8000 }), p.click('#mExport')]);
+  const file = path.join(os.tmpdir(), 'fc-income-test.json'); fs.copyFileSync(await dl.path(), file); await h.close();
+  const NEWU = 'mover2@example.com';
+  h = await H.open({ seed: 'empty', now: '2026-11-30T21:00', viewport: VP, latency: 60, email: NEWU }); p = h.page; await sleep(p, 1200); await openMy(p);
+  const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.click('#mImport')]); await fc.setFiles(file); await sleep(p, 500);
+  ok(/수입\s*1개/.test(await p.evaluate(() => document.getElementById('sheetBody').innerText)), '불러오기 확인 창에 "수입 1개"');
+  await p.click('#iGo'); await sleep(p, 2500);
+  const got = h.gas.call(NEWU, 'api_load', [true]).income;
+  ok(got && got.length === 1 && got[0].name === '월급' && got[0].memo === '세후' && got[0].acc === '토스뱅크 7788', '불러오면 수입도 그대로: ' + JSON.stringify(got));
+  ok(realErrors(h).length === 0, '화면 오류 0건 ' + JSON.stringify(realErrors(h)));
+  await h.close(); fs.unlinkSync(file);
+});
+
 (async () => {
   const only = process.argv.slice(2);
   const t0 = Date.now();

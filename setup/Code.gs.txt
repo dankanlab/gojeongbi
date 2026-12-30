@@ -19,7 +19,7 @@
  * 설치: 확장 프로그램 → Apps Script → 기본 코드를 전부 지우고 이 내용을 붙여넣기 → 저장 → 시트 새로고침
  */
 
-var SERVER_VER = 14;    // 서버 코드 버전 (앱이 새 버전 있는지 볼 때 씀)
+var SERVER_VER = 15;    // 서버 코드 버전 (앱이 새 버전 있는지 볼 때 씀)
 
 /* v11부터 이 서버는 구글 시트를 쓰지 않아요 (목록은 사람마다 앱 저장 공간에, 일정은 그 사람 구글 캘린더에).
  * 구글 시트 권한 없이 돌도록, 진짜 구글 시트 서비스는 어디서도 부르지 않고 아래 대역(SApp_)을 씀.
@@ -135,6 +135,122 @@ function appOpts_() {
     OPTS_ = { remind: o.remind === true, auto: o.auto === true };
   }
   return OPTS_;
+}
+
+/* ---------- 고정 수입 (월급처럼 정해진 날 들어오는 돈, v15) ----------
+ * 고정비 목록(가상 시트)과 따로, 사용자 저장 공간의 'inc_data' 한 칸에 목록째 저장해요. 낸 걸 체크하는 것 같은 상태는 없어요.
+ *   [{ id, name, amt, n: 0(매주)|1|3|6|12(개월), day: 1~31(31=말일), base: 'yyyy-MM-dd'(매주·3개월 이상일 때 받는 날 하루), roll: 0|-1|1,
+ *      from: 'yyyy-MM-dd'(이날부터 셈), end: ''|'yyyy-MM-dd', acc: 통장 이름, memo }]
+ * roll: 받는 날이 주말·공휴일일 때 0 그대로 / -1 앞 평일 / 1 뒤 평일.
+ * 날짜 계산(incDates_)은 앱 화면(index.html의 incDates)과 똑같은 규칙이어야 해요. 한쪽을 고치면 다른 쪽도. */
+var INC_KEY = 'inc_data';
+var INC_MAX = 15;             // 이름 30자·메모 60자가 꽉 차도 한 칸(9KB)에 들어가는 개수
+var INC_CYC_ = { 0: 1, 1: 1, 3: 1, 6: 1, 12: 1 };
+function incList_() {
+  var raw = stProps_().getProperty(INC_KEY);
+  if (!raw) return [];
+  try { var a = JSON.parse(raw); return Array.isArray(a) ? a : []; }
+  catch (err) { stProps_().setProperty('inc_bad', raw); return []; }   // 깨진 저장분은 덮어쓰지 않게 따로 남김
+}
+function incSave_(list) { stProps_().setProperty(INC_KEY, JSON.stringify(list)); }
+function incIsDate_(v) { return /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(String(v || '')); }
+/** 받은 값에서 쓰는 칸만 골라 모양을 맞춤. 못 쓰는 값이면 { error } */
+function incClean_(o) {
+  o = o || {};
+  var t = function (v, n) { return String(v === undefined || v === null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n); };
+  var x = { id: t(o.id, 24), name: t(o.name, 30), amt: Math.round(Number(o.amt)), n: Number(o.n), day: Number(o.day), base: '', roll: Number(o.roll) || 0,
+    from: incIsDate_(o.from) ? o.from : '', end: incIsDate_(o.end) ? o.end : '', acc: t(o.acc, 40), memo: t(o.memo, 60) };
+  if (!/^[A-Za-z0-9_]+$/.test(x.id)) return { error: '수입을 저장 못 했어요. 창을 닫고 다시 해주세요.' };
+  if (!x.name) return { error: '이름을 적어주세요.' };
+  if (!(x.amt >= 1 && x.amt <= 999999999999)) return { error: '금액을 적어주세요.' };
+  if (!INC_CYC_[x.n]) return { error: '얼마나 자주 받는지 골라주세요.' };
+  if (x.n !== 1) {
+    if (!incIsDate_(o.base)) return { error: '받는 날을 골라주세요.' };
+    x.base = o.base;
+    if (!(x.day >= 1 && x.day <= 31)) x.day = Number(x.base.slice(8));
+  } else if (!(x.day >= 1 && x.day <= 31)) return { error: '받는 날을 골라주세요.' };
+  x.day = Math.floor(x.day);
+  if (x.roll !== -1 && x.roll !== 1) x.roll = 0;
+  if (!x.from) x.from = vsFmtDate_(new Date()).slice(0, 8) + '01';
+  return x;
+}
+function incSer_(ds) { return Math.round(Date.UTC(Number(ds.slice(0, 4)), Number(ds.slice(5, 7)) - 1, Number(ds.slice(8))) / 86400000); }
+function incDs_(n) { return new Date(n * 86400000).toISOString().slice(0, 10); }
+/** a~b 사이(양 끝 포함)에 실제로 들어오는 날. hol: { 'yyyy-MM-dd': 이름 } 공휴일. 돌려주는 값 [{ d: 실제 날, o: 원래 날 }] */
+function incDates_(x, a, b, hol) {
+  var out = [], A = incSer_(a), B = incSer_(b), F = x.from ? incSer_(x.from) : -Infinity, E = x.end ? incSer_(x.end) : Infinity, k;
+  var add = function (o) {
+    if (o < F || o > E) return;
+    var d = o;
+    if (x.roll) for (var i = 0; i < 15; i++) { var w = (d + 4) % 7; if (w !== 0 && w !== 6 && !(hol && hol[incDs_(d)])) break; d += x.roll; }
+    if (d >= A && d <= B) out.push({ d: incDs_(d), o: incDs_(o) });
+  };
+  if (x.n === 0) {
+    var bs = incSer_(x.base);
+    for (k = A - 15 + (((bs - A + 15) % 7) + 7) % 7; k <= B + 15; k += 7) add(k);
+  } else {
+    var ym = function (ds) { return Number(ds.slice(0, 4)) * 12 + Number(ds.slice(5, 7)) - 1; };
+    var bm = x.n === 1 ? 0 : ym(x.base);
+    for (k = ym(a) - 1; k <= ym(b) + 1; k++) {
+      if ((((k - bm) % x.n) + x.n) % x.n) continue;
+      var y = Math.floor(k / 12), m = k % 12, ld = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+      add(Math.round(Date.UTC(y, m, Math.min(x.day, ld)) / 86400000));
+    }
+  }
+  return out;
+}
+/** '매월 25일' · '매주 금요일' · '6개월마다 10일' · '매년 2월 10일' */
+function incWhen_(x) {
+  var d = x.day === 31 ? '말일' : x.day + '일';
+  if (x.n === 0) return '매주 ' + '일월화수목금토'.charAt((incSer_(x.base) + 4) % 7) + '요일';
+  if (x.n === 1) return '매월 ' + d;
+  if (x.n === 12) return '매년 ' + Number(x.base.slice(5, 7)) + '월 ' + d;
+  return x.n + '개월마다 ' + d;
+}
+/** 캘린더에 넣을 수입 일정을 want에 더함. 액수는 적지 않아요 (캘린더는 가족·회사와 같이 보는 경우가 있어서). */
+function incWant_(want, fromDs, toDs) {
+  var list = incList_();
+  if (!list.length) return;
+  var hol = list.some(function (x) { return x.roll; }) ? appHolidays_('Asia/Seoul') : {};
+  list.forEach(function (x) {
+    incDates_(x, fromDs, toDs, hol).forEach(function (r) {
+      var lines = ['들어오는 돈: ' + x.name, '받는 날: ' + incWhen_(x) + (r.d !== r.o ? ' (' + Number(r.o.slice(5, 7)) + '월 ' + Number(r.o.slice(8)) + '일이 쉬는 날이라 옮김)' : '')];
+      if (x.acc) lines.push('들어오는 곳: ' + x.acc);
+      if (x.memo) lines.push('메모: ' + x.memo);
+      lines.push('', '금액은 고정비 달력 앱에서 볼 수 있어요. 앱에서 고치면 같이 바뀌어요.', APP_HOME_URL);
+      want['inc:' + x.id + '|' + r.d] = { date: r.d, title: x.name + ' 들어오는 날', desc: lines.join('\n'), color: CAL_INC_COLOR, remind: null };
+    });
+  });
+}
+/** 결제 수단 이름을 바꾸거나 지우면 수입의 통장 칸도 같이 */
+function incAccounts_(ren, gone) {
+  var list = incList_(), hit = false;
+  list.forEach(function (x) {
+    if (!x.acc) return;
+    if (ren.hasOwnProperty(x.acc)) { x.acc = ren[x.acc]; hit = true; }
+    else if (gone[x.acc]) { x.acc = ''; hit = true; }
+  });
+  if (hit) incSave_(list);
+}
+/** 수입 넣기·고치기·지우기. op: { put: 수입 하나(같은 id면 고침) } / { del: id }. 여러 번 보내도 결과가 같아요. */
+function api_income(op) {
+  return appCall_(function () {
+    op = op || {};
+    var list = incList_();
+    if (op.del) { incSave_(list.filter(function (y) { return y.id !== op.del; })); return {}; }
+    var x = incClean_(op.put);
+    if (x.error) return x;
+    var at = -1;
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === x.id) at = i;
+      else if (list[i].name.toLowerCase() === x.name.toLowerCase()) return { error: '같은 이름의 수입이 이미 있어요.' };
+    }
+    if (at >= 0) list[at] = x;
+    else if (list.length >= INC_MAX) return { error: '수입은 ' + INC_MAX + '개까지 넣을 수 있어요.' };
+    else list.push(x);
+    incSave_(list);
+    return { name: x.name };
+  });
 }
 
 /* ---------- 자동이체 자동 체크 ----------
@@ -801,6 +917,7 @@ var CAL_HEAD = {                    // 머리글이 이 글자로 시작하는 �
 };
 var CAL_COLOR = '6';         // 보통 일정: 호박색
 var CAL_LAST_COLOR = '3';     // 종료일이 있는 항목의 마지막 결제: 자주색
+var CAL_INC_COLOR = '9';      // 고정 수입이 들어오는 날: 블루베리(파랑)
 var CAL_REQUIRED = { NAME: 1, DAY: 1, PAID: 1, TYPE: 1 };
 /* 결제 전날 알림: 하루 종일 일정의 알림은 그날 0시 기준이라 900분 전 = 전날 오전 9시.
  * 우리가 알림을 손댄 일정엔 표시(태그)를 남겨서, 설정을 끄면 그 일정만 캘린더 기본 알림으로 되돌려요.
@@ -1029,6 +1146,10 @@ function doSync_(budgetMs) {
     }
   }
 
+  // 고정 수입: 이번 달 1일 ~ 12번째 달 말일 (결제일과 같은 기간)
+  var lastYm = months[months.length - 1].ym;
+  incWant_(want, months[0].ym + '-01', lastYm + '-' + new Date(Number(lastYm.slice(0, 4)), Number(lastYm.slice(5)), 0).getDate());
+
   // 기간: 이번 달 1일 ~ 12개월 뒤
   var first = months[0].ym.split('-');
   var start = Utilities.parseDate(first[0] + '-' + first[1] + '-01', tzScript, 'yyyy-MM-dd');
@@ -1038,8 +1159,8 @@ function doSync_(budgetMs) {
 
   var cal = CalendarApp.getDefaultCalendar();
   var props = stProps_();
-  var created = JSON.parse(props.getProperty(CAL_PROP_CREATED) || '{}');
-  var skip = JSON.parse(props.getProperty(CAL_PROP_SKIP) || '{}');
+  var created = calMapGet_(props, CAL_PROP_CREATED);
+  var skip = calMapGet_(props, CAL_PROP_SKIP);
 
   var have = {};
   var events = cal.getEvents(start, end);
@@ -1109,8 +1230,8 @@ function doSync_(budgetMs) {
   // 지난 날짜·없어진 항목 기록은 정리
   var newSkip = {};
   for (var sk in skip) if (want[sk]) newSkip[sk] = 1;
-  props.setProperty(CAL_PROP_CREATED, JSON.stringify(newCreated));
-  props.setProperty(CAL_PROP_SKIP, JSON.stringify(newSkip));
+  calMapPut_(props, CAL_PROP_CREATED, newCreated);
+  calMapPut_(props, CAL_PROP_SKIP, newSkip);
   // 앱이 끊어서 부르는 중이면 이어서 하기 예약은 하나만 두고 (앱이 꺼졌을 때 대신 마무리), 다 끝나면 지움
   scheduleContinue_(pending, !!budgetMs);
   var total = 0, done = 0;
@@ -1119,6 +1240,27 @@ function doSync_(budgetMs) {
   CAL_INFO_ = { pending: pending, busy: false, done: done, total: total };
   return '캘린더: 추가 ' + nAdd + ' · 수정 ' + nUpd + ' · 삭제 ' + nDel + ' (총 ' + Object.keys(newCreated).length + '개 일정)' +
     (pending && !budgetMs ? '\n일정이 많아서 나눠서 넣는 중이에요. 몇 분 뒤 나머지가 자동으로 들어가요.' : '');
+}
+
+/* 만든 일정·지운 일정 기록 { '항목명|yyyy-MM-dd': 1 }. 이대로 저장하면 매월 항목 20개쯤(일정 230개)에서 한 칸 한도(9KB)를 넘어
+ * 캘린더 맞추기가 통째로 실패했어요 → v15부터 항목별로 날짜만 모아서 짧게 저장: { '항목명': '20261225 20270125 …' }. 예전 모양도 읽음. */
+function calMapGet_(props, key) {
+  var o = {}, out = {};
+  try { o = JSON.parse(props.getProperty(key) || '{}') || {}; } catch (err) {}
+  for (var k in o) {
+    if (typeof o[k] !== 'string') { out[k] = 1; continue; }
+    o[k].split(' ').forEach(function (d) { if (d.length === 8) out[k + '|' + d.slice(0, 4) + '-' + d.slice(4, 6) + '-' + d.slice(6)] = 1; });
+  }
+  return out;
+}
+function calMapPut_(props, key, map) {
+  var o = {};
+  for (var k in map) {
+    var i = k.lastIndexOf('|'), nm = k.slice(0, i), d = k.slice(i + 1).replace(/-/g, '');
+    o[nm] = o[nm] ? o[nm] + ' ' + d : d;
+  }
+  // 그래도 넘치면(항목 60개 이상) 기록만 못 남기고 일정은 그대로 (이미 넣은 일정은 일정에 붙은 표시로 알아봄)
+  try { props.setProperty(key, JSON.stringify(o)); } catch (err) { console.log(key + ': ' + (err && err.message ? err.message : err)); }
 }
 
 /** 일정 하나의 알림을 원하는 상태로 맞추고 표시를 남김. want: '900'(전날 오전 9시) / 'none'(알림 없음) / ''(캘린더 기본으로 되돌림) */
@@ -1733,6 +1875,18 @@ function api_import(data, force) {
       return {};
     });
     if (data.ack) stProps_().setProperty('app_missed_ack', JSON.stringify(data.ack));
+    // 고정 수입: 파일에 들어 있으면(v15 앱에서 저장한 파일) 파일 내용으로 바꿈. 예전 파일이면 지금 것을 그대로 둠
+    if (Array.isArray(data.income)) {
+      var incs = [], seenInc = {};
+      data.income.forEach(function (o) {
+        var x = incClean_(o), nk = String(x.name || '').toLowerCase();
+        if (x.error) { failed.push('수입 ' + ((o && o.name) || '?') + ': ' + x.error); return; }
+        if (seenInc[x.id] || seenInc['n:' + nk] || incs.length >= INC_MAX) return;
+        seenInc[x.id] = seenInc['n:' + nk] = 1;
+        incs.push(x);
+      });
+      incSave_(incs);
+    }
     // 시트를 옮겨 온 사람 = 앱 주인 (서버 업데이트 버튼). 파일에서 불러온 사람(fc-export)은 일반 사용자라 표시 안 함
     if (data.kind !== 'fc-export') PropertiesService.getUserProperties().setProperty('vs_admin', '1');
     if (r.error) return r;
@@ -1781,6 +1935,7 @@ function api_accounts(list) {
           else if (gone[v]) { sh.getRange(FIRST + k, acc.itemCol).clearContent(); cleared++; }
         }
       }
+      incAccounts_(ren, gone);
       SApp_.flush();
       return { changed: changed, cleared: cleared };
     });
@@ -2313,6 +2468,7 @@ function appState_(forceMeta) {
   res.virtual = isVirtual_(ss);
   res.ver = SERVER_VER;
   res.opts = appOpts_();
+  res.income = incList_();
   res.admin = !!PropertiesService.getUserProperties().getProperty('vs_admin') || (!!OWNER_ && res.email === OWNER_);
   var tplId = res.home ? PropertiesService.getScriptProperties().getProperty('template_id') : '';
   res.tplUrl = tplId ? 'https://docs.google.com/spreadsheets/d/' + tplId + '/edit' : '';

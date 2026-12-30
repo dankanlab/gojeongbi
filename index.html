@@ -36,6 +36,7 @@ try { var fcTone = localStorage.getItem('fc_tone'); if (fcTone === 'blue' || fcT
   --toast-act: #b3c0ff;   /* 알림 띠(밝은·다크 모두 어두운 바탕) 안의 버튼 글자: 강조색의 밝은 값 */
   --hl: #ffe45c; --hl-soft: #fff7cf; --hl-ic: #4a3800;   /* 형광펜(신경 쓸 결제 임시 강조). 노란색은 이것만 씀 */
   --rt: #e8590c; --rt-soft: #ffdcc2; --on-rt: #ffffff; --rt-w: 2px;   /* 반복 일정(결제 달력 날짜 동그라미, 할 일 동그라미). 결제(남색·빨강·초록)와 확 구분되는 진한 주황, 이것만 씀 */
+  --in: #0b6fc2; --in-soft: #e4f1fc;   /* 들어오는 돈(고정 수입): 금액 앞 +, 이것만 이 파랑을 씀 */
   --bar: rgba(255,255,255,.94); --backdrop: rgba(0,0,0,.42); --shadow: none; --fab: 0 4px 14px rgba(28,43,110,.32);
   --r-card: 20px; --r-ctl: 14px;
   /* 분류 9가지 색 (아이콘 바탕) */
@@ -54,6 +55,7 @@ try { var fcTone = localStorage.getItem('fc_tone'); if (fcTone === 'blue' || fcT
     --red: #ff5c6c; --red-text: #ff7d8a; --red-soft: #3d1c20; --danger: #ff5c6c; --on-danger: #2a0508;
     --sun: #ff7d8a; --grape: #b98af5;
     --tone-navy: #93a5ff; --tone-blue: #5c96ff; --tone-violet: #a78bfa;
+    --in: #5cb3ff; --in-soft: #17324b;
     --bar: rgba(22,22,26,.94); --backdrop: rgba(0,0,0,.6); --fab: 0 4px 14px rgba(0,0,0,.4);
     --hl: rgba(255,214,10,.42); --hl-soft: rgba(255,214,10,.13); --hl-ic: #ffe27a;
     --rt: #ff8a4c; --rt-soft: rgba(255,138,76,.2); --on-rt: #2b1000;
@@ -145,6 +147,11 @@ body.on-cal .top h1 { flex: 1 0 auto; }
 .cd .a.paid { color: var(--muted); font-weight: 500; }
 .cd .a.paid svg { width: 8px; height: 8px; color: var(--ok); }
 .cd .a.over { color: var(--red-text); font-weight: 700; }
+.cd .a.inc { color: var(--in); font-weight: 700; }
+/* 나가는 돈과 들어오는 돈이 같은 날이면 금액이 두 줄 (그 주만 칸이 조금 길어짐) */
+.cd.two { height: 57px; }
+.cd.two .a { line-height: 13px; }
+.cd.sel:has(.inc)::before { inset: 2px 1px; }
 .cd[data-day] { cursor: pointer; }
 
 /* 맨 위 요약: 이 달에 더 낼 돈(큰 숫자) + 낸 만큼 차는 막대 */
@@ -161,6 +168,16 @@ body.on-cal .top h1 { flex: 1 0 auto; }
 .hero .pd b { font-weight: 700; color: var(--ok-text); }
 .hero .bar { height: 6px; border-radius: 3px; background: var(--fill2); margin: 8px 0 0; overflow: hidden; }
 .hero .bar i { display: block; height: 100%; border-radius: 3px; background: var(--ok); transition: width .3s ease; }
+
+/* 요약 맨 아래 한 줄: 이 달 수입과, 고정비를 빼고 남는 돈. 누르면 수입 목록 */
+.incr { display: flex; align-items: center; flex-wrap: wrap; gap: 0 10px; width: 100%; min-height: 44px; margin-top: 10px; border-top: 1px solid var(--line); font-size: 13px; color: var(--sub); }
+.incr > span { flex: none; white-space: nowrap; }
+.incr > .net { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; }
+.incr b { font-weight: 700; color: var(--ink); }
+.incr b.inc { color: var(--in); }
+.incr b.neg { color: var(--red-text); }
+.incr svg { width: 14px; height: 14px; margin-right: -4px; color: var(--muted); }
+.incr:first-child { margin-top: -8px; border-top: 0; }
 
 /* 묶음 제목 (첫 화면) */
 .sec { display: flex; align-items: center; gap: 6px; padding: 14px 8px 6px; }
@@ -244,6 +261,10 @@ body.on-cal .top h1 { flex: 1 0 auto; }
 .row.gone { opacity: 0; transform: translateX(30px); transition: opacity .2s, transform .2s; }
 .row.enter { animation: enter .3s ease-out; }
 @keyframes enter { from { opacity: 0; } }
+/* 들어오는 돈 줄: 체크 없이 왼쪽에 '들어옴' 화살표, 금액은 파랑 + */
+.inr .chk { cursor: default; }
+.inr .chk i { border: 0; background: var(--in-soft); color: var(--in); }
+.inr .am { color: var(--in); }
 .empty { padding: 22px 16px; font-size: 13px; color: var(--muted); text-align: center; }
 /* 결제 완료: 한 줄로 접어 둠 */
 .fold { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; margin-top: 8px; padding: 0 14px; background: var(--card); border-radius: var(--r-card); font-size: 15px; font-weight: 600; }
@@ -254,6 +275,47 @@ body.on-cal .top h1 { flex: 1 0 auto; }
 .fold.open { border-radius: var(--r-card) var(--r-card) 0 0; }
 .fold.open .r svg { transform: rotate(180deg); }
 .fold.open + .grp { border-radius: 0 0 var(--r-card) var(--r-card); border-top: 1px solid var(--line); }
+
+/* 목록 탭 제목 두 개(고정비 목록 | 수입): 고른 쪽은 진하게, 다른 쪽은 흐리게 */
+.top h1 .tt { height: 44px; padding: 0; font-size: inherit; font-weight: 700; letter-spacing: inherit; color: var(--muted); vertical-align: middle; }
+.top h1 .tt + .tt { margin-left: 2px; padding: 0 12px; }
+.top h1 .tt.on { font-weight: 800; color: var(--ink); }
+body.lk-in .top .edt { display: none; }
+body.lk-in #tab-list > :not(#incBox) { display: none; }
+body:not(.lk-in) #incBox { display: none; }
+.lcard .th > span { display: flex; align-items: center; }
+.lcard .th > span:nth-child(3) { justify-content: flex-end; padding-right: 8px; } .lcard .th > span:nth-child(4) { justify-content: center; }
+.inl .tg { width: 100%; }
+.inl .av { color: var(--in); }
+.inl .tc.nmc .tgs { padding-right: 6px; }
+.inl .tc.nmc .tag { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.inl.muted .av { color: var(--muted); }
+#incBox .sec { margin-top: 4px; }
+/* 한 달 평균: 수입 − 고정비 = 남는 돈. 합쳐진 값(남는 돈)은 위 선을 굵게, 숫자도 크게 */
+.avgc { padding: 6px 18px; }
+.avgc .kl2 { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 7px 0; font-size: 15px; color: var(--sub); position: static; }
+.grp.avgc > .kl2 + .kl2::after { display: none; }
+.avgc .kl2 b { font-weight: 600; color: var(--ink); white-space: nowrap; }
+.avgc .kl2 b.inc { color: var(--in); }
+.avgc .kl2.tot { margin-top: 4px; padding: 10px 0 8px; border-top: 2px solid var(--ink); color: var(--ink); font-weight: 700; }
+.avgc .kl2.tot b { font-size: 17px; font-weight: 800; letter-spacing: -.02em; }
+.avgc .kl2.tot b.neg { color: var(--red-text); }
+#incBox .tip { padding: 8px 8px 0; text-align: left; word-break: keep-all; }
+/* 새 항목 창(분류 고르기) 맨 아래: 고정비가 아니라 들어오는 돈이면 */
+.incadd { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; margin-top: 10px; padding: 8px 14px; border-radius: var(--r-ctl); background: var(--in-soft); text-align: left; }
+.incadd i { flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--in); color: var(--card); display: flex; align-items: center; justify-content: center; }
+.incadd i svg { width: 17px; height: 17px; }
+.incadd .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.incadd b { font-size: 15px; font-weight: 700; }
+.incadd small { font-size: 12px; color: var(--sub); }
+.incadd > svg { flex: none; width: 16px; height: 16px; color: var(--muted); }
+/* 수입 입력 창: 잘못된 칸 바로 밑에 이유 */
+.fld .fe { padding-top: 5px; font-size: 13px; font-weight: 600; color: var(--red-text); }
+.seg.three { display: grid; grid-template-columns: repeat(3, 1fr); }
+.seg.three button { padding: 0; }
+.incpv { padding: 5px 0 0; font-size: 13px; font-weight: 600; color: var(--in); word-break: keep-all; }
+.incpv.none { color: var(--muted); font-weight: 500; }
+.incpv:empty { display: none; }
 
 /* 목록 탭 머리: 몇 개·한 달 평균, 분류 알약 */
 .bar2 { display: flex; align-items: center; min-height: 28px; padding: 0 8px 4px; font-size: 13px; color: var(--sub); }
@@ -789,7 +851,7 @@ body.setup-on .tabbar, body.setup-on #sync, body.setup-on #calNav { display: non
 .newr .din { text-align: center; font-weight: 600; }
 .newr input:focus { background: var(--sel); }
 </style>
-<script>window.FC_CONFIG = {"clientId": "834578695151-gafmlsms6nje66428kmftb45q2pvcpno.apps.googleusercontent.com", "otherId": "AKfycbxHWUwFcdH0w-i-sOxJqR06jpWZ53kKngbFFhpd3pIi5Q4Me02Mslou-IWAJm6qmHtknQ", "otherScript": "1xbaEsaj6b-3q5zkbZ4gBdHzNpynpr5VQZeY42iSwM4Ej_WlEwg4rmS3q", "serverVer": 14, "contact": "dankanlab@gmail.com", "build": 51, "slim": true, "verified": false};</script>
+<script>window.FC_CONFIG = {"clientId": "834578695151-gafmlsms6nje66428kmftb45q2pvcpno.apps.googleusercontent.com", "otherId": "AKfycbxHWUwFcdH0w-i-sOxJqR06jpWZ53kKngbFFhpd3pIi5Q4Me02Mslou-IWAJm6qmHtknQ", "otherScript": "1xbaEsaj6b-3q5zkbZ4gBdHzNpynpr5VQZeY42iSwM4Ej_WlEwg4rmS3q", "serverVer": 15, "contact": "dankanlab@gmail.com", "build": 52, "slim": true, "verified": false};</script>
 <script>
 /* 설치용 앱: 구글 로그인(계정 고르기) + 고른 계정으로 Apps Script 함수 실행.
  * 앱 화면은 google.script.run 으로 서버를 부르는데, 여기서 그걸 'Apps Script API(scripts.run)' 호출로 바꿔 끼움.
@@ -1262,6 +1324,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
 <main class="tab" id="tab-todo"><div id="todo"></div></main>
 <main class="tab" id="tab-my"><div id="my"></div></main>
 <main class="tab" id="tab-list">
+  <div id="incBox"></div>
   <div class="bar2"><span id="countTxt"></span></div>
   <div class="fchips" id="catFilter"></div>
   <div class="edhint" id="edHint">금액이나 결제일을 눌러 바로 고쳐요. 다 했으면 완료.</div>
@@ -1327,6 +1390,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
   var DOWN_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
   var PLUS_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
   var CLOSE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  var IN_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.5v14M6 13l6 6 6-6"/></svg>';   // 들어오는 돈
   var CV = '<span class="cv">' + R_SVG + '</span>';
   var CX_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><circle cx="12" cy="12" r="8.4"/><path d="M6.2 6.2l11.6 11.6"/></svg>';
   var REVIVE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5"/><path d="M4.5 3.8v4.6h4.6"/></svg>';
@@ -1575,6 +1639,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
     else if (op.type === 'sort') p = call('api_sort', op.mode);
     else if (op.type === 'accounts') p = call('api_accounts', op.list);
     else if (op.type === 'opts') p = call('api_opts', op.patch);
+    else if (op.type === 'income') p = call('api_income', op.op);
     else if (op.type === 'import') p = call('api_import', op.data, !!op.force);
     p.then(function (res) { busy = false; curOp = null; done(op, res || {}); }, function (err) { busy = false; curOp = null; failed(op, err); });
   }
@@ -1617,7 +1682,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
   var PEND = 'fc_pending', resumed = false;
   function savePending() {
     var ops = (curOp ? [curOp] : []).concat(queue).filter(function (o) { return o.type !== 'load' && o.type !== 'import'; }).map(function (o) {
-      return { type: o.type, map: o.map, oldName: o.oldName, vals: o.vals, name: o.name, mode: o.mode, list: o.list, ghost: o.ghost, patch: o.patch };
+      return { type: o.type, map: o.map, oldName: o.oldName, vals: o.vals, name: o.name, mode: o.mode, list: o.list, ghost: o.ghost, patch: o.patch, op: o.op };
     });
     if (!ops.length || !S || !S.email) return;
     try { sessionStorage.setItem(PEND, JSON.stringify({ at: Date.now(), email: S.email, ops: ops })); } catch (e) {}
@@ -1640,7 +1705,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
   if (window.FC_AUTH) window.FC_AUTH.onLeave = savePending;
 
   /* 두 번 보내도 결과가 같은 작업만 자동으로 다시 보냄 (추가·삭제는 두 번 들어가면 안 되니까 제외) */
-  var RESEND_OK = { load: 1, checks: 1, sort: 1, accounts: 1, opts: 1 };
+  var RESEND_OK = { load: 1, checks: 1, sort: 1, accounts: 1, opts: 1, income: 1 };
   function isNetErr(msg) { return /인터넷 연결|불안정|오래 걸렸|연결이 안 됐/.test(msg) || navigator.onLine === false; }
   function opCount(op) { return op.type === 'checks' ? Object.keys(op.map).length : 1; }
   /** 저장 못 한 작업을 사용자가 '다시 시도'로 다시 함 */
@@ -1650,6 +1715,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
     else if (op.type === 'delete') { if (findItem(op.name)) removeItem(op.name); }
     else if (op.type === 'sort') changeSort(op.mode);
     else if (op.type === 'opts') { for (var k in op.patch) setOpt(k, op.patch[k]); }
+    else if (op.type === 'income') incSend(op.op);
     else { op.fails = 0; op.tries = 0; if (op.ghost) addGhost(op.ghost); enqueue(op); }
   }
   /** 구글 권한을 덜 허용해서 첫 실행 때 캘린더 연동을 못 켠 계정: 다 허용하고 돌아온 직후 한 번 켜 줌.
@@ -2269,6 +2335,8 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
     occ.forEach(function (o) { (byDay[o.due] = byDay[o.due] || []).push(o); });
 
     var hol = (S && S.holidays) || {};
+    var inM = incMonth(y, m), inBy = {}, inSum = 0;   // 이 달에 들어오는 돈
+    inM.forEach(function (r) { (inBy[r.d] = inBy[r.d] || []).push(r); inSum += r.it.amt; });
     var rtBy = rtByDay();   // 반복 일정(이 기기에만 있는 자료): 다음 할 날 숫자에 주황 동그라미
     setTitle();
     var h = '<div class="cg">';
@@ -2284,9 +2352,10 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
       list.forEach(function (o) { if (o.amt != null) sum += o.amt; if (o.st === 'missed') missed = true; if (o.st !== 'paid') { allPaid = false; if (isManual(o.it)) manDay = true; } if (hlAt(o.it, o.due)) hlDay = true; if (o.it.unc) uncDay = true; });
       var dow = (first + d - 1) % 7;
       var cls = 'cd' + (dow === 0 ? ' sun' : dow === 6 ? ' sat' : '') + (hol[ds] ? ' hol' : '') + (ds < ts ? ' past' : '') +
-        (ds === ts ? ' today' : '') + (ds === view.sel ? ' sel' : '') + (list.length ? ' has' : '') + (manDay ? ' man' : '') + (hlDay ? ' hl' : '') + (rtBy[ds] ? ' rt' : '');
+        (ds === ts ? ' today' : '') + (ds === view.sel ? ' sel' : '') + (list.length ? ' has' : '') + (manDay ? ' man' : '') + (hlDay ? ' hl' : '') + (rtBy[ds] ? ' rt' : '') + (inBy[ds] && list.length ? ' two' : '');
       h += '<div class="' + cls + '" data-day="' + ds + '"' + (rtBy[ds] ? ' data-rt="' + rtBy[ds].length + '"' : '') + '><span class="n">' + d + '</span>' +
-        (SHOW_AMT && list.length ? '<span class="a' + (allPaid ? ' paid' : missed ? ' over' : '') + (uncDay ? ' unc' : '') + '">' + (allPaid ? CHECK_SVG : '') + (sum ? man(sum) : list.length + '건') + '</span>' : '') + '</div>';
+        (SHOW_AMT && list.length ? '<span class="a' + (allPaid ? ' paid' : missed ? ' over' : '') + (uncDay ? ' unc' : '') + '">' + (allPaid ? CHECK_SVG : '') + (sum ? man(sum) : list.length + '건') + '</span>' : '') +
+        (SHOW_AMT && inBy[ds] ? '<span class="a inc">+' + man(incSum(inBy[ds])) + '</span>' : '') + '</div>';
     }
     for (var t = (first + ld) % 7; t && t < 7; t++) h += '<div class="cd"></div>';
     h += '</div>';
@@ -2299,11 +2368,14 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
     var total = 0, paidSum = 0, uncTot = false, uncLeft = false;   // 금액 미확정 결제가 들어 있으면 그 합계에 점선
     occ.forEach(function (o) { if (o.amt != null) { total += o.amt; if (o.st === 'paid') paidSum += o.amt; if (isUncA(o.it)) { uncTot = true; if (o.st !== 'paid') uncLeft = true; } } });
     var left = total - paidSum;
-    $('sumline').innerHTML = total > 0
+    var net = inSum - total;
+    var incRow = !inM.length ? '' : '<button class="incr" type="button" data-act="inclist"><span>수입 <b class="inc">' + won(inSum) + '</b></span>' +
+      '<span class="net">' + (net < 0 ? '모자란 돈' : '남는 돈') + ' <b' + (net < 0 ? ' class="neg"' : '') + '>' + uw(won(Math.abs(net)), uncTot) + '</b>' + R_SVG + '</span></button>';
+    $('sumline').innerHTML = (total > 0
       ? '<div class="hr"><span class="lb">' + m + '월에 더 낼 돈</span><span class="tot">전체 ' + uw(won(total), uncTot) + '</span></div>' +
         '<div class="hr"><div class="num' + (uncLeft && left > 0 ? ' unc' : '') + '" data-fit="hero" data-short="' + esc(wonShort(left)) + '">' + num(left) + '<small>원</small></div><span class="pd"><b>' + won(paidSum) + '</b> 냈어요</span></div>' +
         '<div class="bar" role="img" aria-label="' + Math.round(paidSum / total * 100) + '% 냈어요"><i style="width:' + (paidSum / total * 100).toFixed(1) + '%"></i></div>'
-      : '';
+      : '') + incRow;
     fitAll($('sumline'));
     rollNum($('sumline').querySelector('.num'), total > 0 ? left : null, y + '-' + m);
 
@@ -2324,6 +2396,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
       var sp = parse(view.sel);
       lh = secHtml(sp.m + '월 ' + sp.d + '일 ' + wd(view.sel) + '요일', joinDot([hol[view.sel] ? esc(hol[view.sel]) : '', day.length ? day.length + '건' : '결제 없음', day.length ? won(sumOf(day)) : '']),
         '<button class="act" type="button" id="selClear">전체 보기</button>') + grpHtml(day.map(occRow), '', DAYADD_HTML);
+      if (inBy[view.sel]) lh += incSecHtml(inBy[view.sel]);
       var rtd = (rtBy[view.sel] || []).slice().sort(function (a, b) { return a.name.localeCompare(b.name, 'ko'); });
       if (rtd.length) lh += '<div class="sec"><h3><i class="rtdot"></i>반복 일정</h3><span class="c">' + rtd.length + '개</span></div><div class="grp rt-day">' +
         rtd.map(function (it) { var nx = rtNext(it); return rtRowHtml({ it: it, nx: nx, dd: rtDdOf(nx) }); }).join('') + '</div>';
@@ -2366,6 +2439,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
       lh = secHtml(m + '월 결제', occ.length + '건' + (occ.length ? ' · ' + won(sumOf(occ)) : ''), '') + grpHtml(occ.map(occRow), '이 달엔 결제가 없어요');
     }
     if (!items().length && !view.sel) lh = '';   // 아직 아무것도 없으면 맨 위 안내(자주 쓰는 항목)만
+    if (!view.sel && inM.length) lh += incSecHtml(inM);
     $('home').innerHTML = lh;
 
     var sc = $('selClear'), pa = $('payAll'), pf = $('paidFold');
@@ -2379,6 +2453,12 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
   /** 위 막대 제목: 달력 탭이면 보고 있는 달(+ 달 넘기기 단추 상태), 목록 탭이면 '고정비 목록' */
   function setTitle() {
     var t = $('title');
+    if (tab === 'list' && incReady()) {   // 목록 탭은 제목이 두 개: 고정비 목록 | 수입
+      var lh = '<button type="button" class="tt' + (lk === 'out' ? ' on' : '') + '" data-lk="out" aria-pressed="' + (lk === 'out') + '">고정비 목록</button>' +
+        '<button type="button" class="tt' + (lk === 'in' ? ' on' : '') + '" data-lk="in" aria-pressed="' + (lk === 'in') + '">수입</button>';
+      if (t._html !== lh) { t.innerHTML = lh; t._html = lh; }
+      return;
+    }
     if (tab !== 'cal') { if (t._html !== 'T' + tab) { t.textContent = tab === 'my' ? '마이' : tab === 'todo' ? '반복 일정' : '고정비 목록'; t._html = 'T' + tab; } return; }
     var vm = viewYM(), th = vm.m + '월<small>' + vm.y + '</small>';
     if (t._html !== th) { t.innerHTML = th; t._html = th; }
@@ -2471,15 +2551,16 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
   function listHist() {
     if (popping) return;
     if (hSkip > 0) { afterHist(listHist); return; }
-    var want = (listEditing ? 1 : 0) + (openRow ? 1 : 0) + (swipeOpen ? 1 : 0), have = hCount(['ui']);
+    var want = (listEditing ? 1 : 0) + (openRow ? 1 : 0) + (swipeOpen ? 1 : 0) + (lk !== lk0 ? 1 : 0), have = hCount(['ui']);
     if (have > want) hDrop(have - want);
     else for (var i = have; i < want; i++) hPush('ui');
   }
-  /** 폰 뒤로 가기: 열린 삭제 버튼 → 펼친 줄 → 수정 켬 순서로 하나만 닫음 */
+  /** 폰 뒤로 가기: 열린 삭제 버튼 → 펼친 줄 → 수정 켬 → 수입 보던 것 순서로 하나만 닫음 */
   function listBack() {
     if (swipeOpen) closeSwipe();
     else if (openRow) { openRow = null; renderList(); }
     else if (listEditing) setListEditing(false, true);
+    else if (lk !== lk0) setLk(lk0);   // 고정비 목록 ↔ 수입
   }
   function amtFieldOf() { return S.meta.fields.filter(isAmtField)[0]; }
   function dayFieldOf() { return S.meta.fields.filter(isDayField)[0]; }
@@ -2872,12 +2953,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
     firstRender = false;
     fitAll(list);
     // 맨 위 한 줄: 몇 개인지 + 한 달 평균(진행 중인 항목의 '한 달로 치면' 금액을 더한 값. 전체일 땐 서버 요약과 같은 규칙)
-    var n2 = 0, avg = 0, avgUnc = false;
-    all.forEach(function (it) {
-      if (lv.cat && catKey(it) !== lv.cat) return;
-      n2++;
-      if (typeof it.monthly === 'number' && (!it.status || it.status === '진행중') && !isOnce(it) && !isCx(it)) { avg += it.monthly; if (isUncA(it)) avgUnc = true; }
-    });
+    var av = avgOut(all.filter(function (it) { return !lv.cat || catKey(it) === lv.cat; })), n2 = av.n, avg = av.sum, avgUnc = av.unc;
     var ct = (lv.cat ? esc(lv.cat) + ' ' : '') + n2 + '개' + (avg > 0 ? ' · 한 달 평균 <b' + (avgUnc ? ' class="unc"' : '') + '>' + won(avg) + '</b>' : '');
     var eb = $('editMode');
     if (eb) { eb.hidden = !rows.length; if (!rows.length && listEditing) { setListEditing(false); listHist(); } }
@@ -2902,6 +2978,17 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
       b.setAttribute('aria-sort', on ? (lv.dir > 0 ? 'ascending' : 'descending') : 'none');
     });
   }
+  /** 고정비 한 달 평균. n: 개수, sum: 합계, unc: 미확정 금액이 섞였는지, none: 금액을 안 적어서 빠진 항목 수 */
+  function avgOut(list) {
+    var o = { n: 0, sum: 0, unc: false, none: 0 };
+    list.forEach(function (it) {
+      o.n++;
+      if ((it.status && it.status !== '진행중') || isOnce(it) || isCx(it)) return;
+      if (typeof it.monthly === 'number') { o.sum += it.monthly; if (isUncA(it)) o.unc = true; }
+      if (it.amount == null) o.none++;
+    });
+    return o;
+  }
   /** 칸 제목을 눌렀을 때: 다른 칸이면 그 칸 기준(금액은 큰 것부터, 나머지는 작은 것·가나다부터), 같은 칸이면 거꾸로 */
   function sortBy(kind) {
     if (lv.sort === kind) lv.dir = -lv.dir; else { lv.sort = kind; lv.dir = kind === 'amt' ? -1 : 1; }
@@ -2917,6 +3004,8 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
     renderList();
     rtBadge();
     if (tab === 'todo') rtRender();
+    incRender();
+    if (tab === 'list') setTitle();
   }
   function apply(res) {
     S = res;
@@ -3914,7 +4003,9 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
     if (has) openAddForm('');   // 쓰던 내용이 있으면 바로 입력 칸으로 (분류도 쓰던 대로)
   }
   function openCatStep() {
-    openSheet('어떤 고정비인가요?', catGridHtml(addKeep ? addKeep.cat : ''), 'addcat', null);
+    openSheet('어떤 고정비인가요?', catGridHtml(addKeep ? addKeep.cat : '') +
+      (incReady() ? '<button class="incadd" type="button" id="incGo"><i>' + IN_SVG + '</i><span class="tx"><b>들어오는 돈 넣기</b><small>월급·상여금·부수입처럼 정해진 날 받는 돈</small></span>' + R_SVG + '</button>' : ''), 'addcat', null);
+    if ($('incGo')) $('incGo').onclick = function () { buzz(); incForm(null, openCatStep); };
     $('sheetBody').querySelector('.cgrid').onclick = function (e) {
       var b = e.target.closest('[data-cat]');
       if (!b) return;
@@ -4342,7 +4433,9 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
   }
   /* ---- 결제일 숫자판: 1~30과 말일. 누르면 바로 정해짐 ---- */
   var DAYP = null;
-  function openDayPicker(cur, onPick) {
+  // opt: { title, sub, must } 제목·설명 바꾸기, must면 '아직 몰라요' 없음 (수입 받는 날)
+  function openDayPicker(cur, onPick, opt) {
+    opt = opt || {};
     if (!DAYP) {
       var bk = document.createElement('div'); bk.className = 'dpback'; bk.id = 'daypBack';
       var el = document.createElement('div'); el.className = 'dp dayp'; el.id = 'dayp';
@@ -4365,6 +4458,10 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
       };
     }
     DAYP.onPick = onPick || null;
+    DAYP.el.setAttribute('aria-label', opt.title || '결제일');
+    DAYP.el.querySelector('h3').textContent = opt.title || '결제일';
+    DAYP.el.querySelector('.dpsub').textContent = opt.sub || '매달 며칠에 나가요? 누르면 바로 정해져요.';
+    DAYP.el.querySelector('[data-a="none"]').style.display = opt.must ? 'none' : '';
     DAYP.el.querySelectorAll('[data-d]').forEach(function (b) { b.classList.toggle('on', +b.getAttribute('data-d') === Math.min(cur, 31)); });
     if (!popping && !DAYP.el.classList.contains('on')) hPush('dp');
     DAYP.bk.classList.add('on'); DAYP.el.classList.add('on');
@@ -4424,7 +4521,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
   }
 
   /* ---------- 결제 수단 관리 ---------- */
-  function usesOf(name) { return name ? items().filter(function (it) { return it.account === name; }).length : 0; }
+  function usesOf(name) { return name ? items().filter(function (it) { return it.account === name; }).length + incs().filter(function (x) { return x.acc === name; }).length : 0; }
   function accList() { return (S.accounts || []).map(function (a) { return { name: a.name, memo: a.memo, from: a.name }; }); }
   function saveAccounts(list, opt) {
     opt = opt || {};
@@ -4447,7 +4544,9 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
     if (sheetMode === 'accEdit') sheetUp();   // 다른 결제 수단을 고치던 중이면 목록으로 (순서가 바뀌어 엉뚱한 걸 고치지 않게)
     var list = snap.map(function (x, j) { return { name: x.name, memo: x.memo, from: from(j, x) }; });
     saveAccounts(list, { onDone: function () { if (!refill) toast('결제 수단 되돌렸어요'); } });
-    if (refill && S.accCol) {
+    if (refill && refill.incs) refill.incs.forEach(function (id) { var x = incFind(id); if (x) { x = incCopy(x); x.acc = refill.name; incSend({ put: x }); } });
+    if (refill && !refill.items.length) toast('결제 수단 되돌렸어요');
+    else if (refill && S.accCol) {
       undoSaves(refill.items.map(function (n) { var o = {}; o[S.accCol] = refill.name; return { name: n, old: o }; }), '결제 수단 되돌렸어요');
     }
     if (sheetMode === 'acc') openAccounts(true, sheetBackFn);
@@ -4457,6 +4556,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
     var list = S.accounts;
     var h = '<div class="tip">카드·통장·간편결제를 한 번 저장해두면 항목을 넣을 때 눌러서 골라요. 최대 ' + S.accMax + '개까지.</div><div class="grp">';
     list.forEach(function (a, i) {
+      a.uses = usesOf(a.name) || a.uses;   // 서버가 준 수는 고정비만 센 것 → 수입에서 쓰는 것도 더함
       var p = splitAcct(a.name);
       var sub = joinDot([esc(p.sub)].concat(accSub(a).map(esc)));
       h += '<button class="li accrow" type="button" data-acc="' + i + '"><span class="an"><b>' + esc(p.main) + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</span>' +
@@ -4626,10 +4726,11 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
     if (del) del.onclick = function () {
       if (!sure) { sure = true; this.textContent = a.uses ? '한 번 더 누르면 삭제 (항목 ' + a.uses + '개의 결제 수단이 비어요)' : '한 번 더 누르면 삭제돼요'; return; }
       var list = accList(), snap = accSnap(), gone = a.name;
+      var incU = incs().filter(function (x) { return x.acc === gone; }).map(function (x) { return x.id; });
       var users = items().filter(function (x) { return x.account === gone; }).map(function (x) { return x.name; });   // 지우면 이 항목들의 결제 수단 칸이 비어서, 되돌릴 때 다시 넣어 줌
       list.splice(i, 1);
       saveAccounts(list, { onDone: function () {
-        undoToast('결제 수단 지웠어요', function () { accUndo(snap, function (j, x) { return j === i ? '' : x.name; }, users.length ? { name: gone, items: users } : null); });
+        undoToast('결제 수단 지웠어요', function () { accUndo(snap, function (j, x) { return j === i ? '' : x.name; }, users.length || incU.length ? { name: gone, items: users, incs: incU } : null); });
       } });
       sheetUp();
     };
@@ -4829,7 +4930,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
     var fullUrl = (!WEB && S.appUrl) ? S.appUrl + '?app=1' : '';
     var h = accHead((WEB && WEB.email()) || S.email || '', S.virtual ? '이 구글 계정에만 저장돼요' : '내 구글 시트에 저장돼요') +
       '<div class="glabel">구글 캘린더</div><div class="grp">' +
-      '<button class="li" type="button" id="mCal"><span class="tx"><b>결제일 자동으로 넣기</b><small>내 구글 캘린더에 하루 종일 일정으로 들어가요</small></span><span class="switch' + (S.calOn ? ' on' : '') + '"></span></button>' +
+      '<button class="li" type="button" id="mCal"><span class="tx"><b>결제일 자동으로 넣기</b><small>' + (incs().length ? '수입 들어오는 날도 같이 · 수입 금액은 안 적어요' : '내 구글 캘린더에 하루 종일 일정으로 들어가요') + '</small></span><span class="switch' + (S.calOn ? ' on' : '') + '"></span></button>' +
       (S.calOn ? '<button class="li" type="button" id="mCalNow"><span>지금 다시 맞추기</span><span class="r">' + esc(syncShort()) + '</span>' + CV + '</button>' : '') +
       (S.calOn && optsReady() ? '<button class="li" type="button" id="mRemind"><span class="tx"><b>결제 전날 알림</b><small>전날 오전 9시에 캘린더 알림 · 이미 낸 건 안 울려요</small></span><span class="switch' + (opt('remind') ? ' on' : '') + '"></span></button>' : '') +
       '</div>' + (S.calOn && cal.err && cal.last && !cal.syncing ? '<div class="tip err">' + esc(cal.last) + '</div>' : '') +
@@ -4845,7 +4946,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
       (S.virtual || !S.url ? '' : '<a class="li" href="' + esc(S.url) + '" target="_blank" rel="noopener"><span>구글 시트 열기</span><span class="r">' + esc(S.sheetName || '') + '</span>' + CV + '</a>') +
       '<button class="li" type="button" id="mReload"><span>다시 불러오기</span></button>' +
       '<button class="li" type="button" id="mRestore"><span>방금 지운 항목 되살리기</span></button>' +
-      (items().length ? '<button class="li" type="button" id="mExport"><span>내 목록 파일로 저장</span><span class="r">' + items().length + '개</span>' + CV + '</button>' : '') +
+      (items().length ? '<button class="li" type="button" id="mExport"><span>내 목록 파일로 저장</span><span class="r">' + items().length + '개' + (incs().length ? ' · 수입 ' + incs().length + '개' : '') + '</span>' + CV + '</button>' : '') +
       (canImport() ? '<button class="li" type="button" id="mImport"><span>파일에서 목록 불러오기</span>' + CV + '</button>' : '') +
       '<button class="li" type="button" id="mShare"><span>친구에게 알려주기</span>' + CV + '</button>' +
       '</div>' + toneHtml() +
@@ -4897,7 +4998,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
   function canWipe() { return !!(window.FC_AUTH && S && S.virtual && (Number(S.ver) || 0) >= 9); }
   function openWipe(back) {
     var evOn = true, armedAt = 0, o = null;
-    var h = '<div class="tip" style="padding-top:0;word-break:keep-all">서버에 저장된 내 고정비 목록, 결제 수단, 납부 기록, 설정이 모두 지워지고, 매일 새벽 캘린더 자동 맞추기도 멈춰요.' + (rtList().length ? ' 이 폰에 적어 둔 반복 일정도 지워요.' : '') + ' <b style="color:var(--red)">되돌릴 수 없어요.</b></div>' +
+    var h = '<div class="tip" style="padding-top:0;word-break:keep-all">서버에 저장된 내 고정비 목록,' + (incs().length ? ' 수입,' : '') + ' 결제 수단, 납부 기록, 설정이 모두 지워지고, 매일 새벽 캘린더 자동 맞추기도 멈춰요.' + (rtList().length ? ' 이 폰에 적어 둔 반복 일정도 지워요.' : '') + ' <b style="color:var(--red)">되돌릴 수 없어요.</b></div>' +
       '<div class="grp"><button class="li" type="button" id="wEv"><span>캘린더 일정도 지우기</span><span class="switch on"></span></button></div>' +
       '<div class="tip" style="word-break:keep-all">이 앱이 구글 캘린더에 만든 일정만 지워요. 일정이 많으면 1~2분 걸려요. 끄면 일정은 캘린더에 그대로 남아요.</div>' +
       '<div class="ferr" id="wErr"></div>' +
@@ -4992,7 +5093,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
         return { f: f, checked: !!i.checked, paid: i.paid || '', prev: i.prev || '' };
       }),
       accounts: (S.accounts || []).map(function (a) { return { name: a.name, memo: a.memo }; }),
-      sort: S.sort, ack: S.ack || {}
+      sort: S.sort, ack: S.ack || {}, income: incReady() ? incs() : undefined
     };
   }
 
@@ -5012,7 +5113,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
       a.href = url; a.download = fname; a.style.display = 'none';
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
-      toast('파일로 저장했어요. 항목 ' + data.items.length + '개, 결제 수단 ' + data.accounts.length + '개' + (rtn ? ', 반복 일정 ' + rtn + '개' : '') + '\n' + fname + ' (다운로드 폴더)', { ms: 6000 });
+      toast('파일로 저장했어요. 항목 ' + data.items.length + '개, 결제 수단 ' + data.accounts.length + '개' + (incs().length ? ', 수입 ' + incs().length + '개' : '') + (rtn ? ', 반복 일정 ' + rtn + '개' : '') + '\n' + fname + ' (다운로드 폴더)', { ms: 6000 });
     } catch (e) { toast('파일로 저장 못 했어요. PC 크롬에서 다시 해 주세요.', { error: true }); }
   }
 
@@ -5046,20 +5147,21 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
   }
   function openImport(d, fname) {
     if (!importOk(d)) { toast('이 앱의 \'내 목록 파일로 저장\'으로 만든 파일이 아니에요.', { error: true, ms: 6000 }); return; }
-    var n = d.items.length, na = (d.accounts || []).length, cur = items().length, force = cur > 0, armed = false, going = false;
+    var n = d.items.length, na = (d.accounts || []).length, cur = items().length, incN = incs().length, force = cur > 0, armed = false, going = false;
     var when = ''; try { if (d.at) when = new Date(d.at).toLocaleString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (e) {}
     var h = '<div class="grp">' +
       '<div class="li"><span>항목</span><span class="r">' + n + '개</span></div>' +
       '<div class="li"><span>결제 수단</span><span class="r">' + na + '개</span></div>' +
+      (incReady() && Array.isArray(d.income) ? '<div class="li"><span>수입</span><span class="r">' + d.income.length + '개</span></div>' : '') +
       (d.rt && Array.isArray(d.rt.items) && d.rt.items.length ? '<div class="li"><span>반복 일정</span><span class="r">' + d.rt.items.length + '개 · 이 폰 것과 합침</span></div>' : '') +
       (when ? '<div class="li"><span>저장한 때</span><span class="r">' + esc(when) + '</span></div>' : '') +
       '</div>' +
       '<div class="tip" style="word-break:keep-all">' + esc(fname || '') + '</div>' +
-      (cur ? '<div class="tip" style="word-break:keep-all">지금 목록 ' + cur + '개는 <b style="color:var(--red)">이 파일 내용으로 바뀌어요.</b> 지금 목록이 필요하면 먼저 \'내 목록 파일로 저장\'을 해 두세요.</div>' : '') +
+      (cur || (incN && Array.isArray(d.income)) ? '<div class="tip" style="word-break:keep-all">지금 ' + [cur ? '목록 ' + cur + '개' : '', incN && Array.isArray(d.income) ? '수입 ' + incN + '개' : ''].filter(Boolean).join('와 ') + '는 <b style="color:var(--red)">이 파일 내용으로 바뀌어요.</b> 지금 목록이 필요하면 먼저 \'내 목록 파일로 저장\'을 해 두세요.</div>' : '') +
       '<div class="ferr" id="iErr"></div>' +
       '<button class="btn primary" style="width:100%" type="button" id="iGo">' + (cur ? '바꿔서 불러오기' : '불러오기') + '</button>';
     openSheet('파일에서 불러오기', h, 'import');
-    var data = { kind: d.kind, v: d.v, items: d.items, accounts: d.accounts || [], sort: d.sort || '', ack: d.ack || {} };
+    var data = { kind: d.kind, v: d.v, items: d.items, accounts: d.accounts || [], sort: d.sort || '', ack: d.ack || {}, income: Array.isArray(d.income) ? d.income : undefined };
     function fail(msg) {
       going = false;
       if (sheetMode !== 'import') { toast(msg, { error: true, ms: 7000 }); return; }
@@ -5588,10 +5690,278 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
   document.addEventListener('visibilitychange', function () { if (document.hidden || !S) return; RT.d = null; rtRefresh(); });
   window.addEventListener('storage', function (e) { if (e.key && e.key.indexOf(RT_KEY) === 0 && S) { RT.d = null; rtRefresh(); } });
 
+  /* ================= 고정 수입 (월급처럼 정해진 날 들어오는 돈. 2026-12-30, 서버 v15부터) =================
+   * 고정비와 달리 체크하지 않음: 날짜와 금액만 보고, 이 달 수입에서 고정비를 빼면 얼마 남는지 보여줌.
+   * 서버의 사용자 저장 공간(inc_data)에 저장 → 다른 기기에서도 같음. 캘린더엔 들어오는 날만 넣고 액수는 안 적음.
+   * 모양·날짜 규칙은 서버 Code.gs의 '고정 수입'(incDates_)과 똑같아야 함. 한쪽을 고치면 다른 쪽도.
+   * 옛 서버(v14까지)는 income을 안 주므로 incReady()가 false → 수입 화면이 아예 안 보임. */
+  var INC_PRESET = ['월급', '상여금', '부수입', '월세 수입', '연금', '지원금', '용돈'];
+  var INC_CYC = [[1, '매월'], [0, '매주'], [3, '3개월'], [6, '6개월'], [12, '매년']];
+  var INC_ROLL = [[0, '그대로'], [-1, '앞 평일'], [1, '뒤 평일']];
+  var INC_MAX = 15;
+  var lk = 'out', lk0 = 'out';   // 목록 탭에서 보는 것(out 고정비 / in 수입), 처음 들어올 때 보던 것(뒤로 가기 한 칸을 쌓을지 가림)
+  var incFlash = null;
+  function incReady() { return !!(S && Array.isArray(S.income) && (Number(S.ver) || 0) >= 15); }
+  function incs() { return incReady() ? S.income : []; }
+  function incFind(id) { return incs().filter(function (x) { return x.id === id; })[0] || null; }
+  function incCopy(x) { return JSON.parse(JSON.stringify(x)); }
+  function incSer(ds) { var p = parse(ds); return Math.round(Date.UTC(p.y, p.m - 1, p.d) / 86400000); }
+  function incDs(n) { return new Date(n * 86400000).toISOString().slice(0, 10); }
+  /** a~b 사이(양 끝 포함)에 실제로 들어오는 날 [{ d: 실제 날, o: 원래 날 }]. 서버 incDates_와 같은 규칙 */
+  function incDates(x, a, b) {
+    var hol = (S && S.holidays) || {}, out = [], A = incSer(a), B = incSer(b), F = x.from ? incSer(x.from) : -Infinity, E = x.end ? incSer(x.end) : Infinity, k;
+    var add = function (o) {
+      if (o < F || o > E) return;
+      var d = o;
+      if (x.roll) for (var i = 0; i < 15; i++) { var w = (d + 4) % 7; if (w !== 0 && w !== 6 && !hol[incDs(d)]) break; d += x.roll; }
+      if (d >= A && d <= B) out.push({ d: incDs(d), o: incDs(o) });
+    };
+    if (x.n === 0) {
+      var bs = incSer(x.base);
+      for (k = A - 15 + (((bs - A + 15) % 7) + 7) % 7; k <= B + 15; k += 7) add(k);
+    } else {
+      var ym = function (ds) { var p = parse(ds); return p.y * 12 + p.m - 1; }, bm = x.n === 1 ? 0 : ym(x.base);
+      for (k = ym(a) - 1; k <= ym(b) + 1; k++) {
+        if ((((k - bm) % x.n) + x.n) % x.n) continue;
+        var y = Math.floor(k / 12), m = k % 12 + 1;
+        add(incSer(ymd(y, m, Math.min(x.day, lastDay(y, m)))));
+      }
+    }
+    return out;
+  }
+  /** 그 달에 들어오는 돈 (날짜순) [{ it, d, o }] */
+  function incMonth(y, m) {
+    var out = [];
+    incs().forEach(function (x) { incDates(x, ymd(y, m, 1), ymd(y, m, lastDay(y, m))).forEach(function (r) { out.push({ it: x, d: r.d, o: r.o }); }); });
+    return out.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : b.it.amt - a.it.amt; });
+  }
+  function incSum(list) { return list.reduce(function (a, r) { return a + r.it.amt; }, 0); }
+  /** 오늘이나 그 뒤로 가장 가까운 들어오는 날. 없으면(끝남) null */
+  function incNext(x) { return incDates(x, today(), addMonths(today(), 13))[0] || null; }
+  function incPerMonth(x) { return x.n === 0 ? x.amt * 52 / 12 : x.amt / x.n; }
+  function incDayTxt(x) { return x.day === 31 ? '말일' : x.day + '일'; }
+  function incWhen(x) {
+    if (x.n === 0) return '매주 ' + wd(x.base) + '요일';
+    if (x.n === 1) return '매월 ' + incDayTxt(x);
+    if (x.n === 12) return '매년 ' + parse(x.base).m + '월 ' + incDayTxt(x);
+    return x.n + '개월마다 ' + incDayTxt(x);
+  }
+  function incMoved(r) { return r.d !== r.o ? '원래 ' + parse(r.o).d + '일' : ''; }
+
+  /* ---- 달력 탭: 들어오는 돈 묶음 ---- */
+  function incRowHtml(r) {
+    var x = r.it, dd = ddays(r.d), p = parse(r.d), day = p.d + '일 (' + wd(r.d) + ')';
+    var st = dd === 0 ? '오늘' : view.sel ? (dd > 0 ? relDay(r.d) : '') : dd > 0 && dd <= 3 ? relDay(r.d) + ' · ' + p.d + '일' : day;
+    return '<div class="row inr" data-inc="' + esc(x.id) + '"><span class="chk static"><i>' + IN_SVG + '</i></span>' +
+      '<button class="rb" type="button" data-act="inc"><span class="rl"><span class="nm">' + esc(x.name) + '</span><span class="t2">' + esc(joinDot([shortAcct(x.acc) || incWhen(x), incMoved(r)])) + '</span></span>' +
+      '<span class="rr"><span class="am">+' + won(x.amt) + '</span>' + (st ? '<span class="st' + (dd === 0 ? ' today' : '') + '">' + esc(st) + '</span>' : '') + '</span></button></div>';
+  }
+  function incSecHtml(list) {
+    return '<div class="sec"><h3>들어오는 돈</h3><span class="c">' + list.length + '건 · ' + won(incSum(list)) + '</span></div><div class="grp">' + list.map(incRowHtml).join('') + '</div>';
+  }
+
+  /* ---- 목록 탭: 수입 목록 ---- */
+  /** 고정비 목록 ↔ 수입 */
+  function setLk(v) {
+    if (v === lk) { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    if (v === 'in') {
+      if (listEditing) setListEditing(false);
+      closeSwipe();
+      if (openRow) { openRow = null; renderList(); }
+    }
+    lk = v;
+    document.body.classList.toggle('lk-in', v === 'in');
+    $('addBtn').setAttribute('aria-label', v === 'in' ? '새 수입 추가' : '새 항목 추가');
+    incRender();
+    setTitle();
+    listHist();
+    fitAll($('tab-list'));
+    window.scrollTo(0, 0);
+  }
+  function incRender() {
+    var box = $('incBox');
+    if (!box) return;
+    if (!incReady()) { if (lk === 'in') { lk0 = 'out'; setLk('out'); } box.innerHTML = ''; return; }
+    if (lk !== 'in') return;   // 안 보일 땐 그리지 않음 (열 때 그림)
+    var foot = '<div class="tip foot">' + (S.calOn ? '구글 캘린더에는 들어오는 날만 넣고, 금액은 안 적어요.' : '내 구글 계정에만 저장돼요.') + '</div>';
+    if (!incs().length) {
+      box.innerHTML = '<div class="grp rt-empty"><h3>정해진 날 들어오는 돈을 적어두세요</h3><p>들어오는 날이 달력에 뜨고, 고정비를 내고 얼마 남는지 바로 보여요.</p>' +
+        '<div class="chips">' + incChips('') + '</div><button type="button" class="btn primary" data-act="incnew">직접 넣기</button></div>' + foot;
+      return;
+    }
+    var rows = incs().map(function (x) { return { it: x, nx: incNext(x) }; }).sort(function (a, b) {
+      return (!a.nx - !b.nx) || (a.nx && a.nx.d !== b.nx.d ? (a.nx.d < b.nx.d ? -1 : 1) : 0) || a.it.name.localeCompare(b.it.name, 'ko');
+    });
+    var inAvg = 0;
+    rows.forEach(function (r) { if (r.nx) inAvg += incPerMonth(r.it); });
+    inAvg = Math.round(inAvg);
+    var out = avgOut(items().filter(function (it) { return !cxGone(it); })), net = inAvg - Math.round(out.sum);
+    var h = '<div class="bar2"><span>' + rows.length + '개 · 한 달 평균 <b>' + won(inAvg) + '</b></span></div>' +
+      '<div class="lcard"><div class="th"><span></span><span>이름</span><span>금액</span><span>받는 날</span></div><div class="grp tbl">' +
+      rows.map(function (r, i) {
+        var x = r.it, p = x.n > 1 ? parse(r.nx ? r.nx.o : x.base) : null;
+        return '<div class="row tr inl' + (r.nx ? '' : ' muted') + (incFlash === x.id ? ' flash' : '') + '" data-inc="' + esc(x.id) + '"><button type="button" class="tg" data-act="inc">' +
+          '<span class="tc noc">' + (i + 1) + '</span>' +
+          '<span class="tc nmc"><span class="nw"><span class="nl"><span class="nm">' + esc(x.name) + '</span></span><span class="tgs"><span class="tag">' + esc(r.nx ? joinDot(['다음 ' + parse(r.nx.d).m + '/' + parse(r.nx.d).d, shortAcct(x.acc).replace(/ \d{2,}$/, '')]) : '끝남') + '</span></span></span></span>' +
+          '<span class="tc amc"><span class="av" data-fit data-short="' + esc(man(x.amt)) + '">' + num(x.amt) + '</span></span>' +
+          '<span class="tc dyc"><span class="dv">' + (x.n === 0 ? wd(x.base) + '요일' : p ? p.m + '월 ' + (x.day === 31 ? '말일' : p.d + '일') : incDayTxt(x)) + '</span><small class="cy">' + (x.n === 0 ? '매주' : x.n === 1 ? '매월' : x.n === 12 ? '매년' : x.n + '개월마다') + '</small></span></button></div>';
+      }).join('') + '</div></div>' +
+      '<div class="sec"><h3>한 달 평균</h3><span class="c">매주·매년 항목도 한 달로 나눔</span></div>' +
+      '<div class="grp avgc"><div class="kl2"><span>수입</span><b class="inc">' + won(inAvg) + '</b></div>' +
+      '<div class="kl2"><span>고정비</span><b>' + (out.sum > 0 ? '−' : '') + uw(won(Math.round(out.sum)), out.unc) + '</b></div>' +
+      '<div class="kl2 tot"><span>' + (net < 0 ? '모자란 돈' : '남는 돈') + '</span><b' + (net < 0 ? ' class="neg"' : '') + '>' + won(Math.abs(net)) + '</b></div></div>' +
+      (out.none ? '<div class="tip">금액을 안 적은 고정비 ' + out.none + '개는 빼고 계산했어요.</div>' : '') + foot;
+    box.innerHTML = h;
+    incFlash = null;
+    fitAll(box);
+  }
+  function incChips(cur) { return INC_PRESET.map(function (n) { return '<button type="button" class="chip' + (n === cur ? ' on' : '') + '" data-act="incname" data-n="' + esc(n) + '">' + esc(n) + '</button>'; }).join(''); }
+
+  /* ---- 저장: 화면에 먼저 반영하고 서버로 (같은 걸 두 번 보내도 결과가 같음) ---- */
+  function incSend(op, onOk) {
+    if (!incReady()) return;
+    var id = op.del || op.put.id;
+    S.income = S.income.filter(function (y) { return y.id !== id; }).concat(op.put ? [op.put] : []);
+    if (op.put) incFlash = id;
+    renderAll();
+    enqueue({ type: 'income', op: op, onDone: function (res) { if (res.ok && onOk) onOk(); } });
+  }
+
+  /* ---- 넣기·고치기 창 ---- */
+  function incForm(it, back, name) {
+    if (!incReady()) return;
+    if (!it && incs().length >= INC_MAX) { toast('수입은 ' + INC_MAX + '개까지 넣을 수 있어요.'); return; }
+    var d = it ? incCopy(it) : { id: 'i_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: name || '', amt: null, n: 1, day: 0, base: '', roll: 0, from: monthStart(), end: '', acc: '', memo: '' };
+    var mv = d.amt ? num(d.amt) : '';
+    var seg = function (id, cls, list, cur) { return '<div class="seg ' + cls + '" id="' + id + '">' + list.map(function (c) { return '<button type="button" data-v="' + c[0] + '"' + (c[0] === cur ? ' class="on"' : '') + '>' + c[1] + '</button>'; }).join('') + '</div>'; };
+    // 들어오는 곳: 카드는 돈이 들어오는 곳이 아니라 뺌
+    var accs = (S.accounts || []).map(function (a) { return a.name; }).filter(function (n) { return parseAcc(S.accounts.filter(function (a) { return a.name === n; })[0]).type !== '카드'; });
+    if (d.acc && accs.indexOf(d.acc) < 0) accs.push(d.acc);
+    var some = [d.acc && '들어오는 곳', d.end && '언제까지', d.memo && '메모'].filter(Boolean);
+    var h = '<div class="fld"><label for="incName">이름</label><div class="inp"><input id="incName" type="text" maxlength="30" placeholder="예: 월급" autocomplete="off" enterkeyhint="next" value="' + esc(d.name) + '"></div></div>' +
+      (it ? '' : '<div class="fld"><div class="chips" id="incPre">' + incChips(d.name) + '</div></div>') +
+      '<div class="fld"><label for="incAmt">금액</label><div class="inp big"><span class="grow"><i class="mir">' + (mv || '0') + '</i><input id="incAmt" type="text" inputmode="numeric" maxlength="15" placeholder="0" autocomplete="off" enterkeyhint="done" value="' + mv + '"></span><span class="u">원</span></div></div>' +
+      '<div class="fld"><label>얼마나 자주</label>' + seg('incCyc', 'five', INC_CYC, d.n) + '</div>' +
+      '<div class="fld"><label>받는 날</label><button type="button" class="selb" id="incDayBtn"><span id="incDayTxt"></span>' + DOWN_SVG + '</button><input type="hidden" id="incBase" value="' + esc(d.base) + '"></div>' +
+      '<div class="fld"><label>받는 날이 주말·공휴일이면</label>' + seg('incRoll', 'three', INC_ROLL, d.roll) + '<div class="incpv" id="incPv"></div></div>' +
+      '<button class="more' + (some.length ? ' open' : '') + '" type="button" id="moreBtn" aria-expanded="' + !!some.length + '"><span class="l"><b>더 적기</b><small>' + (some.length ? some.join(', ') + ' 적어둠' : '들어오는 곳, 언제까지, 메모') + '</small></span>' + DOWN_SVG + '</button>' +
+      '<div class="morebox' + (some.length ? ' on' : '') + '" id="moreBox">' +
+      (accs.length ? '<div class="f stack"><label>들어오는 곳</label><div class="chips" id="incAcc" data-val="' + esc(d.acc) + '">' + accs.map(function (n) { return '<button type="button" class="chip' + (n === d.acc ? ' on' : '') + '" data-v="' + esc(n) + '">' + acctLabel(n) + '</button>'; }).join('') + '</div></div>' : '') +
+      '<div class="f"><label>언제까지</label><div class="ctl">' + seg('incEndSeg', '', [['', '계속'], ['date', '날짜']], d.end ? 'date' : '') + '<input type="hidden" id="incEnd" value="' + esc(d.end) + '">' + dateBtn('incEnd', d.end, !d.end) + '</div></div>' +
+      '<div class="f"><label for="incMemo">메모</label><div class="ctl"><input id="incMemo" type="text" maxlength="60" placeholder="예: 세금 떼고 받는 금액" autocomplete="off" enterkeyhint="done" value="' + esc(d.memo) + '"></div></div></div>' +
+      (it ? '<button class="del" type="button" id="incDel">삭제하기</button>' : '');
+    openSheet(it ? '수입 고치기' : '새 수입', h, 'inc', back || null, '<button class="btn primary" type="button" id="incSave">' + (it ? '저장' : '추가') + '</button>');
+    var body = $('sheetBody');
+    var clr = function (el) { var f = fbox(el); if (!f) return; f.classList.remove('badf'); var e = f.querySelector('.fe'); if (e) e.remove(); };
+    var bad = function (el, msg) {
+      var f = fbox(el); clr(el); f.classList.add('badf');
+      var e = document.createElement('div'); e.className = 'fe'; e.textContent = msg; f.appendChild(e);
+      f.scrollIntoView({ block: 'nearest' });
+      if (el.tagName === 'INPUT' && el.type !== 'hidden') el.focus();
+    };
+    var dayOk = function () { return d.n === 1 ? d.day >= 1 : !!d.base; };
+    var show = function () {
+      $('incDayTxt').textContent = d.n === 1 ? (d.day ? '매월 ' + incDayTxt(d) : '며칠에 들어와요?')
+        : d.n === 0 ? (d.base ? '매주 ' + wd(d.base) + '요일' : '무슨 요일이에요? 하루만 골라주세요')
+        : d.base ? (parse(d.base).y !== parse(today()).y ? parse(d.base).y + '년 ' : '') + parse(d.base).m + '월 ' + parse(d.base).d + '일 · ' + (d.n === 12 ? '매년' : d.n + '개월마다') : '받는 날 하루를 골라주세요';
+      $('incDayBtn').classList.toggle('empty', !dayOk());
+      var pv = $('incPv'), nx = dayOk() ? incNext(d) : null, dd = nx ? ddays(nx.d) : 0;
+      pv.className = 'incpv' + (nx ? '' : ' none');
+      pv.textContent = !dayOk() ? '' : nx ? '다음은 ' + fmtDateP(nx.d) + ' · ' + (dd === 0 ? '오늘' : dd + '일 남음') + (nx.d !== nx.o ? ' (' + parse(nx.o).d + '일이 쉬는 날)' : '') : '끝나는 날이 지나서 더는 안 들어와요';
+    };
+    var wireSeg = function (id, fn) {
+      $(id).onclick = function (e) {
+        var b = e.target.closest('[data-v]'); if (!b) return;
+        this.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); });
+        fn(b.getAttribute('data-v'));
+      };
+    };
+    $('incName').addEventListener('input', function () { clr(this); syncPre(); });
+    $('incName').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('incAmt').focus(); } });
+    $('incAmt').addEventListener('input', function () {
+      var g = this.value.replace(/[^\d]/g, '').slice(0, 12);
+      this.value = g ? num(Number(g)) : '';
+      this.parentNode.querySelector('.mir').textContent = this.value || '0';
+      clr(this);
+    });
+    ['incAmt', 'incMemo'].forEach(function (id) { $(id).addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); this.blur(); } }); });
+    body.querySelectorAll('.inp').forEach(function (bx) { bx.addEventListener('click', function (e) { if (e.target.tagName !== 'INPUT') bx.querySelector('input').focus(); }); });
+    function syncPre() { var v = $('incName').value.trim(); if ($('incPre')) $('incPre').querySelectorAll('.chip').forEach(function (c) { c.classList.toggle('on', c.getAttribute('data-n') === v); }); }
+    if ($('incPre')) $('incPre').onclick = function (e) {
+      var b = e.target.closest('[data-n]'); if (!b) return;
+      $('incName').value = b.getAttribute('data-n'); clr($('incName')); syncPre();
+      if (!$('incAmt').value) $('incAmt').focus();
+    };
+    wireSeg('incCyc', function (v) { d.n = Number(v); clr($('incDayBtn')); show(); });
+    wireSeg('incRoll', function (v) { d.roll = Number(v); show(); });
+    $('incDayBtn').onclick = function () {
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      if (d.n === 1) { openDayPicker(d.day, function (v) { if (v) { d.day = v; clr($('incDayBtn')); show(); } }, { title: '받는 날', sub: '매달 며칠에 들어와요? 누르면 바로 정해져요.', must: true }); return; }
+      openDatePicker('incBase', function (picked) {
+        var v = $('incBase') && $('incBase').value;
+        if (!picked || !v) return;
+        d.base = v; d.day = parse(v).d; clr($('incDayBtn')); show();
+      }, { label: d.n === 0 ? '받는 요일 고르기' : '받는 날', at: d.base || today() });
+    };
+    $('moreBtn').onclick = function () { showMore(!this.classList.contains('open')); };
+    if ($('incAcc')) wireChips($('incAcc'));
+    var pickEnd = function () {
+      openDatePicker('incEnd', function () {
+        d.end = $('incEnd').value;
+        if (!d.end) { $('incEndSeg').querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', !x.getAttribute('data-v')); }); showDateBtn('incEnd', false); }
+        show();
+      }, { label: '언제까지', at: d.end || today() });
+    };
+    wireSeg('incEndSeg', function (v) { showDateBtn('incEnd', !!v); if (v) pickEnd(); else { d.end = $('incEnd').value = ''; syncDateBtn('incEnd'); show(); } });
+    body.querySelector('[data-datebtn="incEnd"]').onclick = pickEnd;
+    if ($('incDel')) $('incDel').onclick = function () {
+      var old = incFind(it.id) || it;
+      closeSheet();
+      incSend({ del: it.id }, function () { undoToast(old.name + josa(old.name, '을', '를') + ' 지웠어요', function () { incSend({ put: old }); }); });
+    };
+    $('incSave').onclick = function () {
+      d.name = $('incName').value.replace(/\s+/g, ' ').trim();
+      d.amt = Number($('incAmt').value.replace(/[^\d]/g, '')) || 0;
+      d.memo = $('incMemo').value.replace(/\s+/g, ' ').trim();
+      if ($('incAcc')) d.acc = $('incAcc').getAttribute('data-val') || '';
+      if (d.n === 1) d.base = '';
+      if (!dayOk()) bad($('incDayBtn'), '받는 날을 골라주세요');
+      if (!d.amt) bad($('incAmt'), '금액을 적어주세요. 달마다 다르면 보통 받는 금액으로');
+      if (!d.name) bad($('incName'), '이름을 적어주세요');
+      else if (incs().some(function (x) { return x.id !== d.id && x.name.toLowerCase() === d.name.toLowerCase(); })) bad($('incName'), '같은 이름의 수입이 이미 있어요');
+      if (body.querySelector('.badf')) return;
+      var old = it && incFind(it.id);
+      if (old && JSON.stringify(old) === JSON.stringify(d)) { closeSheet(); return; }
+      buzz();
+      closeSheet();
+      var nx = incNext(d), say = old ? d.name + ' 고쳤어요' : d.name + josa(d.name, '을', '를') + ' 넣었어요' + (nx ? '. 다음은 ' + fmtDateP(nx.d) : '');
+      incSend({ put: d }, function () { undoToast(say, function () { incSend(old ? { put: old } : { del: d.id }); }); });
+    };
+    show();
+  }
+  $('incBox').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-act]');
+    if (!b || !S) return;
+    var act = b.getAttribute('data-act');
+    if (act === 'inc') incForm(incFind(b.closest('[data-inc]').getAttribute('data-inc')));
+    else if (act === 'incnew') incForm(null);
+    else if (act === 'incname') incForm(null, null, b.getAttribute('data-n'));
+  });
+  $('title').addEventListener('click', function (e) { var b = e.target.closest('[data-lk]'); if (b && S) setLk(b.getAttribute('data-lk')); });
+  // 달력 요약의 '수입 · 남는 돈' 줄: 수입 목록을 바로 엶 (뒤로 가기 한 번이면 달력으로)
+  $('sumline').addEventListener('click', function (e) {
+    if (!S || !e.target.closest('[data-act="inclist"]')) return;
+    setTab('list');
+    lk0 = 'in';
+    setLk('in');
+  });
+
   /* ================= 탭 ================= */
   function setTab(t, from) {
     if (t === tab) { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
     tab = t;
+    if (t !== 'list' && lk !== 'out') { lk = 'out'; document.body.classList.remove('lk-in'); }   // 목록 탭은 늘 고정비 목록부터
+    lk0 = 'out';
     if (t !== 'list') { if (listEditing) setListEditing(false); closeSwipe(); if (openRow) { openRow = null; if (S) renderList(); } }   // 목록에서 열어 둔 것은 닫고 떠남
     // 뒤로 가기 기록: 달력이 아닌 탭(목록·마이)에 있는 동안 'tab' 한 칸. 뒤로 가기 한 번이면 달력으로
     if (!popping) {
@@ -5605,7 +5975,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
     document.body.classList.toggle('on-cal', t === 'cal');
     document.body.classList.toggle('on-my', t === 'my');
     document.body.classList.toggle('on-todo', t === 'todo');
-    $('addBtn').setAttribute('aria-label', t === 'todo' ? '새 반복 일정 추가' : '새 항목 추가');
+    $('addBtn').setAttribute('aria-label', t === 'todo' ? '새 반복 일정 추가' : '새 항목 추가');   // 수입 목록에선 setLk가 바꿈
     if (t === 'my') { renderMy(); checkAppUpdate(60000); }
     if (t === 'todo') { RT.d = null; rtRender(); rtBadge(); }
     setTitle();
@@ -5622,6 +5992,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
     var act = b.getAttribute('data-act');
     if (act === 'ackall') { ack(reminders().map(function (r) { return r.key; })); return; }
     if (act === 'ack') { ack([b.getAttribute('data-key')]); return; }
+    if (act === 'inc') { incForm(incFind(b.closest('[data-inc]').getAttribute('data-inc'))); return; }
     if (act === 'dayadd') { if (view.sel) openAddOnce(view.sel); return; }
     if (rtRowAct(b)) return;   // 결제 달력 날짜 목록의 반복 일정 줄
     var row = b.closest('.row');
@@ -5754,6 +6125,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
   })();
   document.querySelectorAll('.tabbar [data-tab]').forEach(function (b) { b.onclick = function () { setTab(b.getAttribute('data-tab')); }; });
   $('addBtn').onclick = function () {
+    if (S && tab === 'list' && lk === 'in') { incForm(null); return; }   // 수입 목록에선 새 수입
     if (S && tab === 'todo') { rtOpenForm(null); return; }   // 반복 일정 탭에선 새 반복 일정
     if (S) { openAdd(); return; }
     if (document.body.classList.contains('setup-on')) return;

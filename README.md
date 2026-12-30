@@ -1,6 +1,6 @@
 # 고정비 달력
 
-매달 나가는 고정비를 달력으로 보고, 낸 건 체크하고, 결제일을 구글 캘린더에 넣어 주는 앱이에요. 만든 곳: Dankan Lab
+매달 나가는 고정비를 달력으로 보고, 낸 건 체크하고, 결제일을 구글 캘린더에 넣어 주는 앱이에요. 월급처럼 정해진 날 들어오는 돈도 적어 두고 얼마 남는지 볼 수 있어요. 만든 곳: Dankan Lab
 
 - 앱 주소: https://dankanlab.github.io/gojeongbi/
 - 개인정보 처리방침: [privacy.html](privacy.html) · 이용약관: [terms.html](terms.html)
